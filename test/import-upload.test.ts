@@ -3,6 +3,7 @@ import type { PluginContext } from 'trek-plugin-sdk';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { buildBundle, photoUrlsOf } from '../src/archive/bundle';
 import {
+  deleteUploadsOf,
   dropExpiredUploads,
   finishUpload,
   MAX_CHUNK_CHARS,
@@ -26,6 +27,9 @@ const UPLOAD_ID = '6fc766a0-d735-479c-800e-f9139cd87213';
 const PIECES = 3;
 const SECOND = 1;
 const AFTER_TTL = NOW + UPLOAD_TTL_MS + 1;
+const NEXT_UPLOAD_ID = '7fc766a0-d735-479c-800e-f9139cd87213';
+/** 40MB 를 base64 60,000자 조각으로 나눈 수 (40 × 1024 × 1024 × 4 ÷ 3 ÷ 60,000) */
+const CHUNKS_FOR_40MB = 933;
 
 const danang = fakeTrip('danang-day1.json');
 const photoUrl = photoUrlsOf(danang)[0] ?? '';
@@ -96,6 +100,35 @@ describe('업로드 저장소', () => {
     );
     expect(await uploadedTrip(state.ctx, OTHER, UPLOAD_ID, danang.id)).toBeNull();
     expect(await finishUpload(state.ctx, OTHER, UPLOAD_ID)).toMatchObject({ kind: 'invalid' });
+  });
+
+  test('30MB 를 넘는 파일의 조각 수는 받지 않는다 (TREK 플러그인 메모리 상한)', async () => {
+    await expect(
+      saveChunk(state.ctx, ME, { id: UPLOAD_ID, index: 0, total: CHUNKS_FOR_40MB, data: 'AA==' }, NOW),
+    ).rejects.toBeInstanceOf(UploadError);
+  });
+
+  test('새 업로드를 시작하면 기한 지난 업로드와 같은 사용자의 이전 업로드를 지운다', async () => {
+    await send(bundleText(true));
+    await finishUpload(state.ctx, ME, UPLOAD_ID);
+    await saveChunk(state.ctx, ME, { id: NEXT_UPLOAD_ID, index: 0, total: 1, data: 'AA==' }, NOW);
+    expect(await uploadedTrip(state.ctx, ME, UPLOAD_ID, danang.id)).toBeNull();
+    expect(await uploadedPhoto(state.ctx, ME, UPLOAD_ID, photoUrl)).toBeNull();
+  });
+
+  test('다른 사용자의 업로드는 새 업로드 때 지우지 않는다 (기한 전이면)', async () => {
+    await send(bundleText(false));
+    await finishUpload(state.ctx, ME, UPLOAD_ID);
+    await saveChunk(state.ctx, OTHER, { id: NEXT_UPLOAD_ID, index: 0, total: 1, data: 'AA==' }, NOW);
+    expect(await uploadedTrip(state.ctx, ME, UPLOAD_ID, danang.id)).not.toBeNull();
+  });
+
+  test('deleteUploadsOf 는 그 사용자의 업로드를 모두 지운다', async () => {
+    await send(bundleText(true));
+    await finishUpload(state.ctx, ME, UPLOAD_ID);
+    await deleteUploadsOf(state.ctx, ME);
+    expect(await uploadedTrip(state.ctx, ME, UPLOAD_ID, danang.id)).toBeNull();
+    expect(await uploadedPhoto(state.ctx, ME, UPLOAD_ID, photoUrl)).toBeNull();
   });
 
   test('24시간 지난 업로드는 지워진다', async () => {

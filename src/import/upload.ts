@@ -10,8 +10,12 @@ import type { PhotoFile } from './photo';
 // 업로드는 사용자별로 나누고, 24시간이 지나면 통째로 지운다 (사진 원본이 들어 있어 오래 두지 않는다).
 
 export const MAX_CHUNK_CHARS = 60_000;
-/** 150MB (150 × 1024 × 1024) */
-export const MAX_UPLOAD_BYTES = 157_286_400;
+/**
+ * 30MB (30 × 1024 × 1024). TREK 은 플러그인 프로세스를 메모리(RSS 300MB, 힙 192MB)로 끊고 플러그인 DB 를 256MB 로
+ * 막는다 (server plugin-supervisor.ts, plugin-data.service.ts). 풀 때 zip·항목·base64 가 함께 메모리에 올라
+ * 크기의 몇 배를 쓰므로 여유를 크게 둔다. 사진 포함 18개 여행이 이보다 크면 여행을 나눠 내보낸다.
+ */
+export const MAX_UPLOAD_BYTES = 31_457_280;
 /** 24시간 */
 export const UPLOAD_TTL_MS = 86_400_000;
 
@@ -21,6 +25,10 @@ const BASE64_CHARS = 4;
 const MAX_TOTAL_CHUNKS = Math.ceil(((MAX_UPLOAD_BYTES / BASE64_BYTES) * BASE64_CHARS) / MAX_CHUNK_CHARS);
 /** TREK 의 db.tx 는 한 번에 100문장까지 */
 const TX_BATCH = 90;
+/** 사진 행은 크니 한 tx 에 몇 장씩만 (IPC 로 한꺼번에 큰 값을 보내지 않으려고) */
+const PHOTO_BATCH = 4;
+/** 조각을 이만큼씩 읽어 이어 붙인다 (한 번에 전부 읽어 들이지 않으려고) */
+const CHUNK_PAGE = 16;
 const NO_CHANGE = 0;
 const FIRST_INDEX = 0;
 
@@ -97,16 +105,21 @@ export async function saveChunk(
   now: number,
 ): Promise<void> {
   if (upload.data.length > MAX_CHUNK_CHARS) throw new UploadError(`조각이 너무 큽니다 (최대 ${MAX_CHUNK_CHARS}자)`);
-  if (upload.total < 1 || upload.total > MAX_TOTAL_CHUNKS) throw new UploadError('파일이 너무 크거나 조각 수가 이상합니다 (최대 150MB)');
+  if (upload.total < 1 || upload.total > MAX_TOTAL_CHUNKS) throw new UploadError('파일이 너무 크거나 조각 수가 이상합니다 (최대 30MB)');
   if (upload.index < FIRST_INDEX || upload.index >= upload.total) throw new UploadError('조각 번호가 범위 밖입니다');
 
-  await ctx.db.exec(
+  const { changes } = await ctx.db.exec(
     "INSERT INTO uploads (id, user_id, total, status, created_at) VALUES (?, ?, ?, 'receiving', ?) ON CONFLICT (id) DO NOTHING",
     upload.id,
     userId,
     upload.total,
     now,
   );
+  if (changes > NO_CHANGE) {
+    // 새 업로드를 시작하면 기한 지난 업로드와 이 사용자의 이전 업로드를 지운다. DB 가 차지 않게, 사람마다 하나만.
+    await dropExpiredUploads(ctx, now);
+    await dropUploads(ctx, 'user_id = ? AND id <> ?', [userId, upload.id]);
+  }
   const row = await ownUpload(ctx, userId, upload.id);
   if (!row || row.total !== upload.total || row.status !== 'receiving') {
     throw new UploadError('이 업로드에는 조각을 보탤 수 없습니다. 파일을 처음부터 다시 올려 주세요.');
@@ -127,13 +140,36 @@ const readySummaries = async (ctx: PluginContext, uploadId: string): Promise<rea
     )
     .map((row) => ({ id: row.trip_id, title: row.title, startDate: row.start_date, endDate: row.end_date }));
 
-/** 문장이 많으면 TREK 의 tx 상한에 맞춰 나눠 실행한다. */
-const runBatches = async (ctx: PluginContext, ops: readonly { sql: string; args: unknown[] }[]): Promise<void> => {
-  const batches = Array.from({ length: Math.ceil(ops.length / TX_BATCH) }, (_, index) => ops.slice(index * TX_BATCH, (index + 1) * TX_BATCH));
+/** 문장이 많으면 나눠 실행한다 (TREK 의 tx 상한, 큰 값은 더 잘게). */
+const runBatches = async (ctx: PluginContext, ops: readonly { sql: string; args: unknown[] }[], size = TX_BATCH): Promise<void> => {
+  const batches = Array.from({ length: Math.ceil(ops.length / size) }, (_, index) => ops.slice(index * size, (index + 1) * size));
   await batches.reduce(async (previous, batch) => {
     await previous;
     await ctx.db.tx([...batch]);
   }, Promise.resolve());
+};
+
+/** base64 4글자가 3바이트다. 조각 경계가 4의 배수가 아니어도 되게 남는 글자를 다음으로 넘긴다. */
+const BASE64_GROUP = 4;
+
+/** 조각을 몇 개씩 읽어 바이트로 바꿔 이어 붙인다. 문자열 전체를 한 번에 만들지 않으려고. */
+const assemble = async (ctx: PluginContext, uploadId: string, total: number): Promise<Buffer> => {
+  const pages = Array.from({ length: Math.ceil(total / CHUNK_PAGE) }, (_, index) => index * CHUNK_PAGE);
+  const { parts, carry } = await pages.reduce<Promise<{ parts: readonly Buffer[]; carry: string }>>(async (previous, offset) => {
+    const state = await previous;
+    const text =
+      state.carry +
+      z
+        .array(DataRowSchema)
+        .parse(
+          await ctx.db.query('SELECT data FROM upload_chunks WHERE upload_id = ? ORDER BY idx LIMIT ? OFFSET ?', uploadId, CHUNK_PAGE, offset),
+        )
+        .map((chunk) => chunk.data)
+        .join('');
+    const whole = text.length - (text.length % BASE64_GROUP);
+    return { parts: [...state.parts, Buffer.from(text.slice(0, whole), 'base64')], carry: text.slice(whole) };
+  }, Promise.resolve({ parts: [], carry: '' }));
+  return Buffer.concat([...parts, Buffer.from(carry, 'base64')]);
 };
 
 const markInvalid = async (ctx: PluginContext, uploadId: string, message: string): Promise<FinishResult> => {
@@ -160,14 +196,12 @@ export async function finishUpload(ctx: PluginContext, userId: number, uploadId:
   const missing = Array.from({ length: row.total }, (_, index) => index).filter((index) => !present.has(index));
   if (missing.length) return { kind: 'incomplete', missing };
 
-  const text = z
-    .array(DataRowSchema)
-    .parse(await ctx.db.query('SELECT data FROM upload_chunks WHERE upload_id = ? ORDER BY idx', uploadId))
-    .map((chunk) => chunk.data)
-    .join('');
+  const archive = await assemble(ctx, uploadId, row.total);
+  // 다 읽었으면 조각은 바로 지운다 (풀어 둔 여행·사진과 함께 DB 를 두 배로 쓰지 않게).
+  await ctx.db.exec('DELETE FROM upload_chunks WHERE upload_id = ?', uploadId);
   const bundle = ((): ReturnType<typeof readBundle> | string => {
     try {
-      return readBundle(Buffer.from(text, 'base64'));
+      return readBundle(archive);
     } catch (error) {
       if (error instanceof BundleError) return error.message;
       throw error;
@@ -175,22 +209,24 @@ export async function finishUpload(ctx: PluginContext, userId: number, uploadId:
   })();
   if (typeof bundle === 'string') return markInvalid(ctx, uploadId, bundle);
 
-  await runBatches(ctx, [
-    ...bundle.trips.map((item, position) => ({
+  await runBatches(
+    ctx,
+    bundle.trips.map((item, position) => ({
       sql: 'INSERT OR REPLACE INTO upload_trips (upload_id, trip_id, position, title, start_date, end_date, json) VALUES (?, ?, ?, ?, ?, ?, ?)',
       args: [uploadId, item.trip.id, position, item.trip.title, item.trip.startDate, item.trip.endDate, JSON.stringify(item.trip)],
     })),
-    ...bundle.trips.flatMap((item) =>
+  );
+  await runBatches(
+    ctx,
+    bundle.trips.flatMap((item) =>
       Object.entries(item.photos).map(([url, photo]) => ({
         sql: 'INSERT OR REPLACE INTO upload_photos (upload_id, url, name, mimetype, data) VALUES (?, ?, ?, ?, ?)',
         args: [uploadId, url, photo.name, photo.mimetype, photo.contentBase64],
       })),
     ),
-  ]);
-  await ctx.db.tx([
-    { sql: "UPDATE uploads SET status = 'ready', with_photos = ? WHERE id = ?", args: [bundle.withPhotos ? 1 : 0, uploadId] },
-    { sql: 'DELETE FROM upload_chunks WHERE upload_id = ?', args: [uploadId] },
-  ]);
+    PHOTO_BATCH,
+  );
+  await ctx.db.exec("UPDATE uploads SET status = 'ready', with_photos = ? WHERE id = ?", bundle.withPhotos ? 1 : 0, uploadId);
   return { kind: 'ok', withPhotos: bundle.withPhotos, trips: bundle.summaries };
 }
 
@@ -230,13 +266,22 @@ export async function uploadedPhoto(ctx: PluginContext, userId: number, uploadId
   return row ? { name: row.name, mimetype: row.mimetype, contentBase64: row.data } : null;
 }
 
-export async function dropExpiredUploads(ctx: PluginContext, now: number): Promise<void> {
-  const expired = 'SELECT id FROM uploads WHERE created_at < ?';
-  const before = now - UPLOAD_TTL_MS;
+/** where 에 맞는 업로드를 딸린 조각·여행·사진과 함께 지운다. where 는 이 파일 안의 고정 문장만 넘긴다. */
+const dropUploads = async (ctx: PluginContext, where: string, args: readonly unknown[]): Promise<void> => {
+  const ids = `SELECT id FROM uploads WHERE ${where}`;
   await ctx.db.tx([
-    { sql: `DELETE FROM upload_chunks WHERE upload_id IN (${expired})`, args: [before] },
-    { sql: `DELETE FROM upload_trips WHERE upload_id IN (${expired})`, args: [before] },
-    { sql: `DELETE FROM upload_photos WHERE upload_id IN (${expired})`, args: [before] },
-    { sql: 'DELETE FROM uploads WHERE created_at < ?', args: [before] },
+    { sql: `DELETE FROM upload_chunks WHERE upload_id IN (${ids})`, args: [...args] },
+    { sql: `DELETE FROM upload_trips WHERE upload_id IN (${ids})`, args: [...args] },
+    { sql: `DELETE FROM upload_photos WHERE upload_id IN (${ids})`, args: [...args] },
+    { sql: `DELETE FROM uploads WHERE ${where}`, args: [...args] },
   ]);
+};
+
+export async function dropExpiredUploads(ctx: PluginContext, now: number): Promise<void> {
+  await dropUploads(ctx, 'created_at < ?', [now - UPLOAD_TTL_MS]);
+}
+
+/** 계정을 지울 때 (deleteUserData) */
+export async function deleteUploadsOf(ctx: PluginContext, userId: number): Promise<void> {
+  await dropUploads(ctx, 'user_id = ?', [userId]);
 }

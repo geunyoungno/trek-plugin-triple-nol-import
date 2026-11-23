@@ -65,7 +65,8 @@ describe('파일로 가져오기', () => {
     trips: Record<number, TripFixture>;
     ctx: PluginContext;
     route: (path: string, body?: unknown) => Promise<Body>;
-  } = { trips: {}, ctx: createMockHost().ctx, route: async () => ({ ok: false }) };
+    deleteUserData: (userId: number) => Promise<void>;
+  } = { trips: {}, ctx: createMockHost().ctx, route: async () => ({ ok: false }), deleteUserData: async () => undefined };
 
   beforeEach(async () => {
     const trips: Record<number, TripFixture> = {};
@@ -85,6 +86,7 @@ describe('파일로 가져오기', () => {
     await driver.load();
     state.trips = trips;
     state.ctx = wrapCtx(host.ctx);
+    state.deleteUserData = async (userId) => driver.deleteUserData(userId);
     state.route = async (routePath, body) => {
       const response = await driver.route({ method: 'POST', path: routePath }, { body: body ?? null });
       expect(response.status).toBe(HTTP_OK);
@@ -150,6 +152,16 @@ describe('파일로 가져오기', () => {
     expect(await state.route('/import/start', { source: 'file', uploadId: UPLOAD_ID, tripId: danang.id })).toMatchObject({
       ok: false,
       code: 'already_imported',
+    });
+  });
+
+  test('계정을 지우면(deleteUserData) 올린 파일도 함께 지워진다', async () => {
+    await upload(zipText([]));
+    await state.route('/upload/finish', { uploadId: UPLOAD_ID });
+    await state.deleteUserData(ME);
+    expect(await state.route('/import/start', { source: 'file', uploadId: UPLOAD_ID, tripId: danang.id })).toMatchObject({
+      ok: false,
+      code: 'bad_file',
     });
   });
 

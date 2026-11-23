@@ -48,6 +48,8 @@
     var STATUS_LABEL = { done: '가져옴', running: '진행 중', failed: '실패', creating: '시작 중' };
     // TREK 은 플러그인 요청 본문을 100KB 로 막는다. 파일은 base64 를 이만큼씩 잘라 보낸다 (서버와 같은 값).
     var MAX_CHUNK_CHARS = 60000;
+    // 서버(upload.ts MAX_UPLOAD_BYTES)와 같은 값. TREK 플러그인 메모리 상한 때문에 이보다 큰 파일은 받지 않는다.
+    var MAX_UPLOAD_BYTES = 31457280;
 
     var statusEl = document.getElementById('status');
     var countEl = document.getElementById('count');
@@ -287,6 +289,9 @@
 
     // zip 을 잘라 올리고 서버가 풀게 한다. 빠진 조각이 있으면 한 번 더 보낸다.
     async function uploadZip(file) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        throw new Error('30MB 가 넘는 파일은 올릴 수 없습니다. 여행을 나눠 내보내거나(NOL_LIMIT) 사진 없이 내보내 주세요.');
+      }
       var text = await readAsBase64(file);
       var pieces = [];
       for (var at = 0; at < text.length; at += MAX_CHUNK_CHARS) pieces.push(text.slice(at, at + MAX_CHUNK_CHARS));

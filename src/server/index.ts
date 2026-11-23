@@ -20,6 +20,7 @@ import { hasSession, normalizeCookie, parseCookie } from '../nol/cookie';
 import { buildImportPlan } from '../trek/plan';
 import type { NolTrip } from '../nol/parse';
 import {
+  deleteUploadsOf,
   dropExpiredUploads,
   finishUpload,
   migrateUploads,
@@ -223,8 +224,10 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
       await migrateUploads(use(ctx));
     },
 
+    // 계정을 지우면 이 플러그인이 둔 그 사람의 가져오기 기록과 올린 파일을 지운다.
     async deleteUserData({ userId }, ctx) {
       await deleteJobsOf(use(ctx), userId);
+      await deleteUploadsOf(use(ctx), userId);
     },
 
     routes: [
