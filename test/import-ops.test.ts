@@ -80,6 +80,18 @@ describe('toOperations', () => {
     });
   });
 
+  test('상세 줄 작업에는 출처·지역·분류 뒤에 영어·현지 이름 줄도 들어간다', () => {
+    const ops = toOperations(buildImportPlan(tripFrom('danang-day1.json')));
+    const market = ops.find((op) => op.kind === 'details' && op.details.some((detail) => detail.value === 'Han Market'));
+    expect(market?.kind === 'details' ? market.details.map((detail) => detail.label) : []).toEqual([
+      '출처',
+      '지역',
+      '분류',
+      '영어 이름',
+      '현지 이름',
+    ]);
+  });
+
   test('장소 작업은 이름으로 찾은 태그 id 를 품고, 모르는 이름은 뺀다', () => {
     const plan = buildImportPlan(tripFrom('danang-day1.json'));
     const ops = toOperations(plan, { '출처:트리플/NOL': SOURCE_TAG_ID, '분류:쇼핑': SHOPPING_TAG_ID });

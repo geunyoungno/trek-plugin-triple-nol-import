@@ -111,6 +111,20 @@ describe('buildImportPlan', () => {
     ]);
   });
 
+  test.each([
+    { namesInDescription: true, contains: true },
+    { namesInDescription: false, contains: false },
+  ])('namesInDescription=$namesInDescription 이면 영어·현지 이름이 설명에 들어가는지: $contains', ({ namesInDescription, contains }) => {
+    const plan = buildImportPlan(tripFrom('danang-day1.json'), { namesInDescription });
+    const market = plan.places.find((place) => place.input.name === '한시장');
+    expect(market?.input.description?.includes('영어 이름: Han Market')).toBe(contains);
+    // 패널에 쓸 이름 줄은 설정과 상관없이 늘 만든다 (패널 표시는 볼 때 정한다).
+    expect(market?.nameDetails).toEqual([
+      { label: '영어 이름', value: 'Han Market' },
+      { label: '현지 이름', value: 'Chợ Hàn' },
+    ]);
+  });
+
   test('장소 대표 사진 주소는 넣지 않고, 받아서 붙일 사진으로만 남긴다', () => {
     const plan = buildImportPlan(tripFrom('danang-day1.json'));
     expect(plan.places.every((place) => !('image_url' in place.input))).toBe(true);

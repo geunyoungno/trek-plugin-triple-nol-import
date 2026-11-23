@@ -41,6 +41,10 @@ export interface TrekPlaceDraft {
   readonly tags: readonly string[];
   /** 출처·지역·분류. TREK 여행 화면은 장소 태그를 보여 주지 않아서(5.1.4) 장소 패널에 줄로도 띄운다. */
   readonly details: readonly PlaceDetail[];
+  /** 영어·현지 이름 줄. 패널에 보일지는 볼 때 설정으로 정하므로 늘 만들어 둔다 (태그로는 만들지 않는다). */
+  readonly nameDetails: readonly PlaceDetail[];
+  /** 이름을 뺀 설명 (한 줄 소개만). 설정으로 이름을 설명에 넣지 않을 때 input.description 대신 쓴다. */
+  readonly introDescription: string | null;
   /** 받아서 여행 파일로 붙일 사진 주소. 장소 대표 사진(image_url)에는 넣지 않는다 (야놀자 서버에 기대지 않으려고). */
   readonly photoUrl: string | null;
 }
@@ -97,13 +101,19 @@ const detailsOf = (place: NolPlace): readonly PlaceDetail[] =>
 /** 태그는 상세 줄과 같은 값을 "라벨:값" 으로 쓴다 */
 const tagOf = (detail: PlaceDetail): string => `${detail.label}:${detail.value}`;
 
-const descriptionOf = (place: NolPlace): string | null => {
+/** 장소 이름과 다른 영어·현지 이름만 줄로 만든다 (같은 이름을 되풀이하지 않는다) */
+const nameDetailsOf = (place: NolPlace): readonly PlaceDetail[] =>
+  [
+    place.nameEn && place.nameEn !== place.name ? { label: '영어 이름', value: place.nameEn } : null,
+    place.nameLocal && place.nameLocal !== place.name && place.nameLocal !== place.nameEn
+      ? { label: '현지 이름', value: place.nameLocal }
+      : null,
+  ].filter((detail): detail is PlaceDetail => detail !== null);
+
+const descriptionOf = (place: NolPlace, withNames: boolean): string | null => {
   const lines = [
     place.description,
-    place.nameEn && place.nameEn !== place.name ? `영어 이름: ${place.nameEn}` : null,
-    place.nameLocal && place.nameLocal !== place.name && place.nameLocal !== place.nameEn
-      ? `현지 이름: ${place.nameLocal}`
-      : null,
+    ...(withNames ? nameDetailsOf(place).map((detail) => `${detail.label}: ${detail.value}`) : []),
   ].filter((line): line is string => Boolean(line));
   return lines.length ? clip(lines.join('\n'), DESCRIPTION_MAX) : null;
 };
@@ -115,7 +125,7 @@ export function toPlaceDraft(place: NolPlace): TrekPlaceDraft | null {
     key: placeKeyOf(place),
     input: {
       name: clip(place.name, NAME_MAX),
-      description: descriptionOf(place),
+      description: descriptionOf(place, true),
       lat: place.lat,
       lng: place.lng,
       website: place.link,
@@ -124,6 +134,8 @@ export function toPlaceDraft(place: NolPlace): TrekPlaceDraft | null {
     category: categoryOf(place),
     tags: detailsOf(place).map(tagOf),
     details: detailsOf(place),
+    nameDetails: nameDetailsOf(place),
+    introDescription: descriptionOf(place, false),
     photoUrl: place.imageUrl,
   };
 }

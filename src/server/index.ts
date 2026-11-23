@@ -47,6 +47,12 @@ import {
 /** trek-plugin.json 의 settings[].key 와 같아야 한다. */
 const COOKIE_SETTING = 'nol_cookie';
 const USER_AGENT_SETTING = 'nol_user_agent';
+/** 영어·현지 이름을 장소 설명에 넣을지 (가져올 때 적용, 기본 true) */
+const NAMES_IN_DESCRIPTION_SETTING = 'names_in_description';
+/** 영어·현지 이름을 장소 패널 줄로도 보일지 (볼 때 적용, 기본 false) */
+const NAMES_IN_PANEL_SETTING = 'names_in_panel';
+/** 패널에서 설정에 따라 숨기는 이름 줄 (src/trek/place.ts 의 nameDetailsOf 와 같은 라벨) */
+const NAME_LABELS: ReadonlySet<string> = new Set(['영어 이름', '현지 이름']);
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -124,6 +130,12 @@ const failFrom = (error: unknown, suffix = ''): PluginResponse => {
 const readSetting = async (ctx: PluginContext, key: string): Promise<string> => {
   const value = z.string().safeParse(await ctx.settings.get(key));
   return value.success ? value.data.trim() : '';
+};
+
+/** 체크박스 설정. 아직 저장한 적이 없거나 모양이 다르면 기본값을 쓴다. */
+const readFlag = async (ctx: PluginContext, key: string, fallback: boolean): Promise<boolean> => {
+  const value = z.boolean().safeParse(await ctx.settings.get(key));
+  return value.success ? value.data : fallback;
 };
 
 const readCookie = async (ctx: PluginContext): Promise<string> => normalizeCookie(await readSetting(ctx, COOKIE_SETTING));
@@ -207,7 +219,9 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
     const created: { tripId: number | null } = { tripId: null };
     try {
       const source = await load();
-      const plan = buildImportPlan(source.trip);
+      const plan = buildImportPlan(source.trip, {
+        namesInDescription: await readFlag(ctx, NAMES_IN_DESCRIPTION_SETTING, true),
+      });
       if (now() - startedAt > START_DEADLINE_MS) {
         // 여기서 여행을 만들면 라우트가 끊겨 반쯤 만들어진 여행이 남을 수 있다. 만들지 않고 알린다.
         await dropJob(ctx, job.id);
@@ -249,7 +263,9 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
           try {
             const value = await use(rawCtx).meta.get('place', placeId, META_PLACE_DETAILS);
             const details = PlaceDetailsSchema.safeParse(value);
-            return details.success ? details.data : [];
+            if (!details.success) return [];
+            const showNames = await readFlag(use(rawCtx), NAMES_IN_PANEL_SETTING, false);
+            return showNames ? details.data : details.data.filter((detail) => !NAME_LABELS.has(detail.label));
           } catch {
             // 접근할 수 없는 장소 등. 상세 줄은 덤이라 실패해도 조용히 비운다.
             return [];

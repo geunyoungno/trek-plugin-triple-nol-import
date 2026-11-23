@@ -63,6 +63,22 @@
       "label": "브라우저 User-Agent (선택)",
       "scope": "user",
       "hint": "쿠키를 복사한 브라우저의 User-Agent. 조회가 Cloudflare 에 막힐 때만 넣습니다."
+    },
+    {
+      "key": "names_in_description",
+      "label": "영어·현지 이름을 장소 설명에 넣기",
+      "scope": "user",
+      "input_type": "checkbox",
+      "default": true,
+      "hint": "가져올 때 적용됩니다. 이미 가져온 여행의 설명은 바뀌지 않습니다."
+    },
+    {
+      "key": "names_in_panel",
+      "label": "영어·현지 이름을 장소 패널 줄로도 보이기",
+      "scope": "user",
+      "input_type": "checkbox",
+      "default": false,
+      "hint": "바로 적용됩니다. 이 설정이 생긴 뒤 가져온 여행부터 이름 줄이 저장돼 있습니다."
     }
   ]
 }

@@ -144,6 +144,8 @@ export function toOperations(
       tagIds: place.tags.map((name) => tagIds[name]).filter((id): id is number => id !== undefined),
     })),
     ...plan.places
+      // 이름 줄도 함께 저장한다. 패널에 보일지는 볼 때 설정으로 정한다.
+      .map((place) => ({ key: place.key, details: [...place.details, ...place.nameDetails] }))
       .filter((place) => place.details.length > 0)
       .map((place): ImportOp => ({ kind: 'details', placeKey: place.key, details: place.details })),
     ...[...plan.days].sort((left, right) => left.day - right.day).flatMap((day) => day.items.map(dayOp(day.day))),

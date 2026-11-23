@@ -89,6 +89,7 @@ describe('가져오기 경로', () => {
 
   interface BuildOptions {
     readonly now?: () => number;
+    readonly settings?: Readonly<Record<string, unknown>>;
     readonly tweakCtx?: (ctx: PluginContext) => PluginContext;
   }
 
@@ -105,7 +106,13 @@ describe('가져오기 경로', () => {
       return options.tweakCtx ? options.tweakCtx(wrapped) : wrapped;
     };
     const tags: { id: number; name: string }[] = [];
-    const host = createMockHost({ grants: [...IMPORT_GRANTS], userSettings: { nol_cookie: COOKIE }, actingUserId: ME, trips, tags });
+    const host = createMockHost({
+      grants: [...IMPORT_GRANTS],
+      userSettings: { nol_cookie: COOKIE, ...options.settings },
+      actingUserId: ME,
+      trips,
+      tags,
+    });
     state.tags = tags;
     const driver = host.run(
       createPlugin({ fetch: fakeFetch, nolDelayMs: 0, minGapMs: 0, wrapCtx, ...(options.now ? { now: options.now } : {}) }),
@@ -163,6 +170,30 @@ describe('가져오기 경로', () => {
     expect(await state.hook('placeDetailProvider', 'getDetails', UNKNOWN_PLACE_ID)).toEqual([]);
     const skippedPhotos = finished.skipped?.filter((item) => item.type === 'PHOTO') ?? [];
     expect((trip.files?.length ?? 0) + skippedPhotos.length).toBe(DANANG_PHOTOS);
+  });
+
+  /** 가져온 뒤 한시장의 설명과 패널 줄 */
+  const marketAfterImport = async (): Promise<{ readonly description: string; readonly rows: unknown }> => {
+    const started = await start();
+    await stepUntilDone(started.job?.id ?? '');
+    const market = (onlyTrip().places ?? []).find((place) => (place as { name?: string }).name === '한시장') as {
+      id: number;
+      description?: string;
+    };
+    return { description: market.description ?? '', rows: await state.hook('placeDetailProvider', 'getDetails', market.id) };
+  };
+
+  test.each([
+    { name: '기본값', settings: {}, inDescription: true, inPanel: false },
+    { name: '패널에도 보이기', settings: { names_in_panel: true }, inDescription: true, inPanel: true },
+    { name: '설명에서 빼고 패널에만', settings: { names_in_description: false, names_in_panel: true }, inDescription: false, inPanel: true },
+  ])('이름 표시 설정 $name: 설명 $inDescription, 패널 $inPanel', async ({ settings, inDescription, inPanel }) => {
+    await build({ settings });
+    const { description, rows } = await marketAfterImport();
+    expect(description.includes('영어 이름: Han Market')).toBe(inDescription);
+    const panelHasName = JSON.stringify(rows).includes('Han Market');
+    expect(panelHasName).toBe(inPanel);
+    expect(rows).toEqual(expect.arrayContaining([{ label: '출처', value: '트리플/NOL' }]));
   });
 
   test('같은 여행을 다시 start 하면 ok:false already_imported 이고 여행은 하나', async () => {
