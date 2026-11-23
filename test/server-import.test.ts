@@ -27,6 +27,7 @@ const DANANG_PLACES = 8;
 const DANANG_ASSIGNS = 9;
 const DANANG_PHOTOS = 5;
 const START = 1_000_000;
+const UNKNOWN_PLACE_ID = 9_999;
 /** 시계를 볼 때마다 이만큼 지나 야놀자 조회 뒤 시작 시간이 모자라게 한다 */
 const SLOW_TICK = 15_000;
 /** creating 줄이 버려지는 시간(40초)보다 길게 */
@@ -83,7 +84,8 @@ describe('가져오기 경로', () => {
     load: () => Promise<void>;
     ctx: PluginContext;
     tags: { id: number; name: string }[];
-  } = { trips: {}, route: async () => ({ raw: '', body: { ok: false } }), load: async () => undefined, ctx: createMockHost().ctx, tags: [] };
+    hook: (name: string, fn: string, ...args: unknown[]) => Promise<unknown>;
+  } = { trips: {}, route: async () => ({ raw: '', body: { ok: false } }), load: async () => undefined, ctx: createMockHost().ctx, tags: [], hook: async () => undefined };
 
   interface BuildOptions {
     readonly now?: () => number;
@@ -111,6 +113,7 @@ describe('가져오기 경로', () => {
     state.trips = trips;
     state.ctx = wrapCtx(host.ctx);
     state.load = async () => driver.load();
+    state.hook = async (name, fn, ...args) => driver.hook(name, fn, ...args);
     state.route = async (routePath, method, body) => {
       const response: PluginResponse = await driver.route({ method, path: routePath }, { body: body ?? null });
       const raw = String(response.body);
@@ -152,6 +155,12 @@ describe('가져오기 경로', () => {
     expect(trip.accommodations).toHaveLength(1);
     expect(trip.places?.every((place) => Array.isArray((place as { tags?: unknown }).tags))).toBe(true);
     expect(state.tags.map((tag) => tag.name)).toContain('출처:트리플/NOL');
+    const firstPlace = (trip.places?.[0] ?? {}) as { id?: number };
+    expect(await state.hook('placeDetailProvider', 'getDetails', firstPlace.id)).toEqual(
+      expect.arrayContaining([{ label: '출처', value: '트리플/NOL' }]),
+    );
+    // 이 플러그인이 만들지 않은 장소에는 줄을 보태지 않는다.
+    expect(await state.hook('placeDetailProvider', 'getDetails', UNKNOWN_PLACE_ID)).toEqual([]);
     const skippedPhotos = finished.skipped?.filter((item) => item.type === 'PHOTO') ?? [];
     expect((trip.files?.length ?? 0) + skippedPhotos.length).toBe(DANANG_PHOTOS);
   });

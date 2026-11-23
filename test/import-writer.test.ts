@@ -1,7 +1,7 @@
 import { createMockHost } from 'trek-plugin-sdk/testing';
 import type { PluginContext } from 'trek-plugin-sdk';
 import { describe, expect, test } from 'vitest';
-import { RateLimitedError, trekWriterFrom } from '../src/import/writer';
+import { META_PLACE_DETAILS, RateLimitedError, trekWriterFrom } from '../src/import/writer';
 import { IMPORT_GRANTS } from './helpers/grants';
 
 // TREK 쓰기 창구를 가짜 호스트로 돌려 본다. 가짜 호스트는 호출 이름만 기록하므로
@@ -123,6 +123,13 @@ describe('trekWriterFrom', () => {
     const ids = await trekWriterFrom(host.ctx, { minGapMs: 0 }).tagIds(['출처:트리플/NOL', '지역:다낭 시내']);
     expect(ids).toEqual({ '출처:트리플/NOL': EXISTING_TAG_ID, '지역:다낭 시내': EXISTING_TAG_ID + 1 });
     expect(tags.map((tag) => tag.name)).toEqual(['출처:트리플/NOL', '지역:다낭 시내']);
+  });
+
+  test('setPlaceDetails 는 장소의 플러그인 메타에 상세 줄을 둔다', async () => {
+    const { ctx } = hostWith({ members: [USER], places: [{ id: PLACE, trip_id: TRIP, name: '한시장' }] });
+    const details = [{ label: '출처', value: '트리플/NOL' }];
+    await trekWriterFrom(ctx, { minGapMs: 0 }).setPlaceDetails(PLACE, details);
+    expect(await ctx.meta.get('place', PLACE, META_PLACE_DETAILS)).toEqual(details);
   });
 
   test('createPlace 는 태그 id 를 함께 보낸다', async () => {

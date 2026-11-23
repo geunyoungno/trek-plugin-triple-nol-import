@@ -26,6 +26,12 @@ export interface TrekPlaceInput {
   readonly opening_hours: string | null;
 }
 
+/** 장소 상세에 "라벨: 값" 으로 보일 줄 (TREK 장소 패널, placeDetailProvider) */
+export interface PlaceDetail {
+  readonly label: string;
+  readonly value: string;
+}
+
 export interface TrekPlaceDraft {
   /** 같은 장소를 하나로 묶는 열쇠. 배치·사진이 이 열쇠로 장소를 가리킨다. */
   readonly key: string;
@@ -33,6 +39,8 @@ export interface TrekPlaceDraft {
   readonly category: TrekCategoryName;
   /** "라벨:값" 태그 이름. TREK 태그 id 로 바꾸는 것은 가져오기 쪽이 한다. */
   readonly tags: readonly string[];
+  /** 출처·지역·분류. TREK 여행 화면은 장소 태그를 보여 주지 않아서(5.1.4) 장소 패널에 줄로도 띄운다. */
+  readonly details: readonly PlaceDetail[];
   /** 받아서 여행 파일로 붙일 사진 주소. 장소 대표 사진(image_url)에는 넣지 않는다 (야놀자 서버에 기대지 않으려고). */
   readonly photoUrl: string | null;
 }
@@ -72,17 +80,22 @@ export const categoryOf = (place: NolPlace): TrekCategoryName =>
 export const placeKeyOf = (place: NolPlace): string =>
   place.nolId ? `${place.source}:${place.nolId}` : `${place.source}:${place.name}@${place.lat},${place.lng}`;
 
-/** 출처 태그. 직접 입력한 장소는 야놀자 장소 사전에 없는 것이라 따로 표시한다. */
-const SOURCE_TAG: Readonly<Record<NolPlace['source'], string>> = {
-  poi: '출처:트리플/NOL',
-  externalLink: '출처:트리플/NOL',
-  custom: '출처:트리플/NOL(직접 입력)',
+/** 출처. 직접 입력한 장소는 야놀자 장소 사전에 없는 것이라 따로 표시한다. */
+const SOURCE_LABEL: Readonly<Record<NolPlace['source'], string>> = {
+  poi: '트리플/NOL',
+  externalLink: '트리플/NOL',
+  custom: '트리플/NOL(직접 입력)',
 };
 
-const tagsOf = (place: NolPlace): readonly string[] =>
-  [SOURCE_TAG[place.source], place.area ? `지역:${place.area}` : null, place.category ? `분류:${place.category}` : null].filter(
-    (tag): tag is string => tag !== null,
-  );
+const detailsOf = (place: NolPlace): readonly PlaceDetail[] =>
+  [
+    { label: '출처', value: SOURCE_LABEL[place.source] },
+    place.area ? { label: '지역', value: place.area } : null,
+    place.category ? { label: '분류', value: place.category } : null,
+  ].filter((detail): detail is PlaceDetail => detail !== null);
+
+/** 태그는 상세 줄과 같은 값을 "라벨:값" 으로 쓴다 */
+const tagOf = (detail: PlaceDetail): string => `${detail.label}:${detail.value}`;
 
 const descriptionOf = (place: NolPlace): string | null => {
   const lines = [
@@ -109,7 +122,8 @@ export function toPlaceDraft(place: NolPlace): TrekPlaceDraft | null {
       opening_hours: toTrekOpeningHours(place.businessHours),
     },
     category: categoryOf(place),
-    tags: tagsOf(place),
+    tags: detailsOf(place).map(tagOf),
+    details: detailsOf(place),
     photoUrl: place.imageUrl,
   };
 }

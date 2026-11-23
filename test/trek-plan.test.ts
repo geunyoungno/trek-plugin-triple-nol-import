@@ -102,6 +102,15 @@ describe('buildImportPlan', () => {
     expect(plan.places.find((place) => place.input.name === '한시장')?.input.description).toContain('영어 이름: Han Market');
   });
 
+  test('출처·지역·분류는 장소 상세에 보일 줄로도 남긴다 (태그와 같은 값)', () => {
+    const plan = buildImportPlan(tripFrom('danang-day1.json'));
+    expect(plan.places.find((place) => place.input.name === '한시장')?.details).toEqual([
+      { label: '출처', value: '트리플/NOL' },
+      { label: '지역', value: '다낭 시내' },
+      { label: '분류', value: '쇼핑' },
+    ]);
+  });
+
   test('장소 대표 사진 주소는 넣지 않고, 받아서 붙일 사진으로만 남긴다', () => {
     const plan = buildImportPlan(tripFrom('danang-day1.json'));
     expect(plan.places.every((place) => !('image_url' in place.input))).toBe(true);

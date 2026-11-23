@@ -19,4 +19,5 @@ export const IMPORT_GRANTS: readonly string[] = [
   'db:write:tags',
   'db:meta',
   'hook:user-data',
+  'hook:place-detail-provider',
 ];

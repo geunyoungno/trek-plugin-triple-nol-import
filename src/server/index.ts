@@ -14,7 +14,14 @@ import {
   startJob,
   type JobSummary,
 } from '../import/store';
-import { isRateLimitError, META_IMPORT_STATUS, META_NOL_TRIP_ID, trekWriterFrom, type TrekWriter } from '../import/writer';
+import {
+  isRateLimitError,
+  META_IMPORT_STATUS,
+  META_NOL_TRIP_ID,
+  META_PLACE_DETAILS,
+  trekWriterFrom,
+  type TrekWriter,
+} from '../import/writer';
 import { createNolClient, NolAuthError, NolBlockedError, NolResponseError, TripSummarySchema } from '../nol/client';
 import { hasSession, normalizeCookie, parseCookie } from '../nol/cookie';
 import { buildImportPlan } from '../trek/plan';
@@ -148,6 +155,7 @@ const ChunkBodySchema = z.object({
   total: z.number().int(),
   data: z.string(),
 });
+const PlaceDetailsSchema = z.array(z.object({ label: z.string(), value: z.string() }));
 const FinishBodySchema = z.object({ uploadId: z.string().min(1).max(ID_MAX) });
 
 /** 가져올 여행과, 그 사진을 어디서 얻는지 */
@@ -232,6 +240,22 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
     async onLoad(ctx) {
       await migrateJobs(use(ctx));
       await migrateUploads(use(ctx));
+    },
+
+    hooks: {
+      // TREK 여행 화면은 장소 태그를 보여 주지 않아서(5.1.4), 가져온 장소의 출처·지역·분류를 장소 패널에 줄로 띄운다.
+      placeDetailProvider: {
+        async getDetails(placeId, rawCtx): Promise<{ label: string; value: string }[]> {
+          try {
+            const value = await use(rawCtx).meta.get('place', placeId, META_PLACE_DETAILS);
+            const details = PlaceDetailsSchema.safeParse(value);
+            return details.success ? details.data : [];
+          } catch {
+            // 접근할 수 없는 장소 등. 상세 줄은 덤이라 실패해도 조용히 비운다.
+            return [];
+          }
+        },
+      },
     },
 
     // 계정을 지우면 이 플러그인이 둔 그 사람의 가져오기 기록과 올린 파일을 지운다.

@@ -1,7 +1,7 @@
 import type { PluginContext } from 'trek-plugin-sdk';
 import { z } from 'zod';
 import type { TrekFlightInput } from '../trek/flight';
-import type { TrekPlaceInput } from '../trek/place';
+import type { PlaceDetail, TrekPlaceInput } from '../trek/place';
 import type { TrekTripInput } from '../trek/plan';
 import type { PhotoFile } from './photo';
 
@@ -26,6 +26,8 @@ export interface TrekWriter {
   createStay(tripId: number, placeId: number, startDayId: number, endDayId: number): Promise<void>;
   attachFile(tripId: number, file: PhotoFile, placeId: number | null, description: string | null): Promise<void>;
   setMeta(tripId: number, key: string, value: string): Promise<void>;
+  /** 장소 패널에 보일 상세 줄 (placeDetailProvider 훅이 읽는다) */
+  setPlaceDetails(placeId: number, details: readonly PlaceDetail[]): Promise<void>;
 }
 
 export interface NoteInput {
@@ -40,6 +42,8 @@ export class RateLimitedError extends Error {
 
 export const META_NOL_TRIP_ID = 'nol_trip_id';
 export const META_IMPORT_STATUS = 'nol_import_status';
+/** 장소의 플러그인 메타 열쇠: 출처·지역·분류 상세 줄 (placeDetailProvider 가 읽는다) */
+export const META_PLACE_DETAILS = 'nol_details';
 
 /**
  * 초당 20회 제한 아래로. 작업 하나가 TREK 쓰기 1번 + 진행 저장(db) 1번이고 db 도 같은 제한을 받으므로
@@ -172,6 +176,10 @@ export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: n
 
     async setMeta(tripId, key, value) {
       await call(() => ctx.meta.set('trip', tripId, key, value));
+    },
+
+    async setPlaceDetails(placeId, details) {
+      await call(() => ctx.meta.set('place', placeId, META_PLACE_DETAILS, details.map((detail) => ({ ...detail }))));
     },
   };
 }

@@ -101,6 +101,12 @@ const HANDLERS: Handlers = {
       id: await writer.createPlace(tripIdOf(state), op.input, state.job.categoryIds[op.category] ?? null, op.tagIds),
     },
   }),
+  details: async (op, state, { writer }) => {
+    const placeId = state.placeIds[op.placeKey];
+    // 장소를 만들지 못했으면 그 장소 작업에서 이미 건너뛴 목록에 남았으니 여기서는 조용히 넘어간다.
+    if (placeId !== undefined) await writer.setPlaceDetails(placeId, op.details);
+    return {};
+  },
   assign: async (op, state, { writer }) => {
     const dayId = dayIdOf(state, op.day);
     const placeId = state.placeIds[op.placeKey];

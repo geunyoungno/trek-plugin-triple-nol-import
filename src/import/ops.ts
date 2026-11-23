@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TrekFlightInput } from '../trek/flight';
-import type { TrekCategoryName, TrekPlaceInput } from '../trek/place';
+import type { PlaceDetail, TrekCategoryName, TrekPlaceInput } from '../trek/place';
 import type { TrekDayItem, TrekImportPlan } from '../trek/plan';
 
 // 가져오기 계획 → 순서 있는 작업 목록.
@@ -17,6 +17,8 @@ export type ImportOp =
       /** 가져오기 시작 때 이름으로 찾거나 만든 TREK 태그 id */
       readonly tagIds: readonly number[];
     }
+  /** 장소 패널에 보일 상세 줄을 장소의 플러그인 메타에 둔다. 장소 만들기와 나눠서, 다시 실행해도 장소가 두 번 생기지 않게. */
+  | { readonly kind: 'details'; readonly placeKey: string; readonly details: readonly PlaceDetail[] }
   | { readonly kind: 'assign'; readonly day: number; readonly placeKey: string; readonly notes: string | null }
   | {
       readonly kind: 'note';
@@ -87,6 +89,11 @@ export const ImportOpSchema: z.ZodType<ImportOp> = z.discriminatedUnion('kind', 
     category: CategorySchema,
     tagIds: z.array(z.number()),
   }),
+  z.object({
+    kind: z.literal('details'),
+    placeKey: z.string(),
+    details: z.array(z.object({ label: z.string(), value: z.string() })),
+  }),
   z.object({ kind: z.literal('assign'), day: z.number(), placeKey: z.string(), notes: nullableText }),
   z.object({ kind: z.literal('note'), day: z.number(), text: z.string(), body: nullableText, sortOrder: z.number() }),
   z.object({ kind: z.literal('stay'), placeKey: z.string(), firstDay: z.number(), lastDay: z.number() }),
@@ -136,6 +143,9 @@ export function toOperations(
       category: place.category,
       tagIds: place.tags.map((name) => tagIds[name]).filter((id): id is number => id !== undefined),
     })),
+    ...plan.places
+      .filter((place) => place.details.length > 0)
+      .map((place): ImportOp => ({ kind: 'details', placeKey: place.key, details: place.details })),
     ...[...plan.days].sort((left, right) => left.day - right.day).flatMap((day) => day.items.map(dayOp(day.day))),
     ...plan.stays.map((stay): ImportOp => ({
       kind: 'stay',

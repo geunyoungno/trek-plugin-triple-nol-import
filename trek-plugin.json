@@ -36,7 +36,8 @@
     "db:read:tags",
     "db:write:tags",
     "db:meta",
-    "hook:user-data"
+    "hook:user-data",
+    "hook:place-detail-provider"
   ],
   "egress": [
     "tour.yanolja.com",

@@ -38,11 +38,11 @@ describe('toOperations', () => {
   test.each([
     {
       file: 'danang-day1.json',
-      counts: { place: DANANG_PLACES, assign: DANANG_ASSIGNS, stay: ONE, flight: ONE, photo: DANANG_PHOTOS, finish: ONE },
+      counts: { place: DANANG_PLACES, details: DANANG_PLACES, assign: DANANG_ASSIGNS, stay: ONE, flight: ONE, photo: DANANG_PHOTOS, finish: ONE },
     },
     {
       file: 'fukuoka-day1.json',
-      counts: { place: FUKUOKA_PLACES, assign: FUKUOKA_PLACES, note: FUKUOKA_NOTES, stay: ONE, flight: ONE, photo: ONE, finish: ONE },
+      counts: { place: FUKUOKA_PLACES, details: FUKUOKA_PLACES, assign: FUKUOKA_PLACES, note: FUKUOKA_NOTES, stay: ONE, flight: ONE, photo: ONE, finish: ONE },
     },
   ])('$file 의 작업 종류별 개수', ({ file, counts }) => {
     expect(countKinds(opsOf(file))).toEqual(counts);
@@ -53,6 +53,9 @@ describe('toOperations', () => {
       'place',
       'place',
       'place',
+      'details',
+      'details',
+      'details',
       'note',
       'note',
       'assign',
@@ -63,6 +66,18 @@ describe('toOperations', () => {
       'photo',
       'finish',
     ]);
+  });
+
+  test('장소마다 상세 줄 작업이 장소 작업들 바로 뒤에 붙는다', () => {
+    const ops = toOperations(buildImportPlan(tripFrom('danang-day1.json')));
+    const kinds = ops.map((op) => op.kind);
+    expect(kinds.slice(0, DANANG_PLACES * 2)).toEqual([
+      ...Array<string>(DANANG_PLACES).fill('place'),
+      ...Array<string>(DANANG_PLACES).fill('details'),
+    ]);
+    expect(ops.find((op) => op.kind === 'details')).toMatchObject({
+      details: expect.arrayContaining([{ label: '출처', value: '트리플/NOL' }]),
+    });
   });
 
   test('장소 작업은 이름으로 찾은 태그 id 를 품고, 모르는 이름은 뺀다', () => {
