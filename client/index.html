@@ -50,6 +50,9 @@
     var MAX_CHUNK_CHARS = 60000;
     // 서버(upload.ts MAX_UPLOAD_BYTES)와 같은 값. TREK 플러그인 메모리 상한 때문에 이보다 큰 파일은 받지 않는다.
     var MAX_UPLOAD_BYTES = 31457280;
+    // 조각 하나가 실패하면(바쁨·일시 오류) 이만큼 다시 보낸다. 그래도 안 되면 건너뛰고, finish 가 빠진 조각을 알려 주면 그것만 다시 보낸다.
+    var CHUNK_ATTEMPTS = 3;
+    var CHUNK_RETRY_MS = 1000;
 
     var statusEl = document.getElementById('status');
     var countEl = document.getElementById('count');
@@ -274,16 +277,34 @@
     }
 
     function newUploadId() {
-      // 격리된 틀이 http 로 열리면 crypto.randomUUID 가 없을 수 있다.
-      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+      // 격리된 틀이 http 로 열리면 crypto.randomUUID 가 없을 수 있다 (안전하지 않은 출처). getRandomValues 는 그래도 있다.
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      var bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+
+    // 조각 하나를 보낸다. 시간 초과·전달 실패·바쁨이면 조금 쉬었다 다시 보내고, 끝내 안 되면 false 를 돌려준다
+    // (finish 가 빠진 조각을 알려 주면 그것만 다시 보낸다). 조각이 잘못됐다는 답은 다시 보내도 같으므로 바로 멈춘다.
+    async function sendChunk(uploadId, pieces, index) {
+      for (var attempt = 1; attempt <= CHUNK_ATTEMPTS; attempt++) {
+        var res = null;
+        try {
+          res = await call('/upload/chunk', { method: 'POST', body: { uploadId: uploadId, index: index, total: pieces.length, data: pieces[index] } });
+        } catch (e) {
+          res = null;
+        }
+        if (res && res.ok) return true;
+        if (res && res.code !== 'busy') throw new Error(res.message || res.code);
+        await sleep(CHUNK_RETRY_MS * attempt);
+      }
+      return false;
     }
 
     async function sendChunks(uploadId, pieces, indexes) {
       for (var i = 0; i < indexes.length; i++) {
-        var index = indexes[i];
         statusEl.textContent = '파일을 올리는 중… ' + (i + 1) + ' / ' + indexes.length;
-        var res = await call('/upload/chunk', { method: 'POST', body: { uploadId: uploadId, index: index, total: pieces.length, data: pieces[index] } });
-        if (!res.ok) throw new Error(res.message || res.code);
+        await sendChunk(uploadId, pieces, indexes[i]);
       }
     }
 
