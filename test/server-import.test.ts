@@ -4,6 +4,7 @@ import { createMockHost } from 'trek-plugin-sdk/testing';
 import type { PluginContext, PluginResponse } from 'trek-plugin-sdk';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
+import { claimJob, recordOp, startJob } from '../src/import/store';
 import { createPlugin } from '../src/server/index';
 import { IMPORT_GRANTS } from './helpers/grants';
 import { sqliteDb } from './helpers/sqlite-db';
@@ -25,6 +26,14 @@ const DANANG_PLACES = 8;
 /** 숙소가 하루에 두 번 나와 배치가 장소보다 하나 많다 */
 const DANANG_ASSIGNS = 9;
 const DANANG_PHOTOS = 5;
+const START = 1_000_000;
+/** 시계를 볼 때마다 이만큼 지나 야놀자 조회 뒤 시작 시간이 모자라게 한다 */
+const SLOW_TICK = 15_000;
+/** creating 줄이 버려지는 시간(40초)보다 길게 */
+const STALE_AFTER = 60_000;
+const CHECK_DELAY_MS = 5;
+const EXTRA_TRIP_BASE = 100;
+const EXTRA_TRIPS = ['nol-a', 'nol-b', 'nol-c'];
 const DEFAULT_CATEGORIES = ['Hotel', 'Restaurant', 'Attraction', 'Shopping', 'Transport', 'Activity', 'Bar/Cafe', 'Beach', 'Nature', 'Other'];
 
 const danangText = readFileSync(path.join(__dirname, 'fixtures', 'fake', 'danang-day1.json'), 'utf8');
@@ -72,20 +81,32 @@ describe('가져오기 경로', () => {
     trips: Record<number, TripFixture>;
     route: (path: string, method: string, body?: unknown) => Promise<{ readonly raw: string; readonly body: Body }>;
     load: () => Promise<void>;
-  } = { trips: {}, route: async () => ({ raw: '', body: { ok: false } }), load: async () => undefined };
+    ctx: PluginContext;
+  } = { trips: {}, route: async () => ({ raw: '', body: { ok: false } }), load: async () => undefined, ctx: createMockHost().ctx };
 
-  beforeEach(async () => {
+  interface BuildOptions {
+    readonly now?: () => number;
+    readonly tweakCtx?: (ctx: PluginContext) => PluginContext;
+  }
+
+  const build = async (options: BuildOptions = {}): Promise<void> => {
     const trips: Record<number, TripFixture> = {};
     const db = sqliteDb();
-    const wrapCtx = (ctx: PluginContext): PluginContext => ({
-      ...ctx,
-      db,
-      trips: { ...ctx.trips, getDays: async () => [{ id: DAY_ID, day_number: 1 }] },
-      categories: { list: async () => DEFAULT_CATEGORIES.map((name, index) => ({ id: index + 1, name })) },
-    });
+    const wrapCtx = (ctx: PluginContext): PluginContext => {
+      const wrapped: PluginContext = {
+        ...ctx,
+        db,
+        trips: { ...ctx.trips, getDays: async () => [{ id: DAY_ID, day_number: 1 }] },
+        categories: { list: async () => DEFAULT_CATEGORIES.map((name, index) => ({ id: index + 1, name })) },
+      };
+      return options.tweakCtx ? options.tweakCtx(wrapped) : wrapped;
+    };
     const host = createMockHost({ grants: [...IMPORT_GRANTS], userSettings: { nol_cookie: COOKIE }, actingUserId: ME, trips });
-    const driver = host.run(createPlugin({ fetch: fakeFetch, nolDelayMs: 0, minGapMs: 0, wrapCtx }));
+    const driver = host.run(
+      createPlugin({ fetch: fakeFetch, nolDelayMs: 0, minGapMs: 0, wrapCtx, ...(options.now ? { now: options.now } : {}) }),
+    );
     state.trips = trips;
+    state.ctx = wrapCtx(host.ctx);
     state.load = async () => driver.load();
     state.route = async (routePath, method, body) => {
       const response: PluginResponse = await driver.route({ method, path: routePath }, { body: body ?? null });
@@ -94,6 +115,10 @@ describe('가져오기 경로', () => {
       return { raw, body: BodySchema.parse(JSON.parse(raw)) };
     };
     await state.load();
+  };
+
+  beforeEach(async () => {
+    await build();
   });
 
   const start = async (): Promise<Body> => (await state.route('/import/start', 'POST', { trip: SUMMARY })).body;
@@ -145,6 +170,59 @@ describe('가져오기 경로', () => {
     delete state.trips[tripId];
     expect((await state.route('/imports', 'GET')).body.jobs).toEqual([]);
     expect(await start()).toMatchObject({ ok: true });
+  });
+
+  test('야놀자 조회에 시간이 많이 걸려 시작 시간이 모자라면 여행을 만들지 않고 too_slow', async () => {
+    const clock = { now: START };
+    await build({ now: () => (clock.now += SLOW_TICK) });
+    expect(await start()).toMatchObject({ ok: false, code: 'too_slow' });
+    expect(Object.keys(state.trips)).toHaveLength(0);
+    expect((await state.route('/imports', 'GET')).body.jobs).toEqual([]);
+  });
+
+  test('TREK 에서 지운 여행의 진행 중 job 은 /imports 에서 빠지고 다시 start 할 수 있다', async () => {
+    const started = await start();
+    delete state.trips[started.job?.tripId ?? 0];
+    expect((await state.route('/imports', 'GET')).body.jobs).toEqual([]);
+    expect(await start()).toMatchObject({ ok: true });
+  });
+
+  test('오래 멈춘 creating 줄은 /imports 에서 정리된다', async () => {
+    const clock = { now: START };
+    await build({ now: () => clock.now });
+    await claimJob(state.ctx, ME, 'nol-stuck', '멈춘 여행', START);
+    clock.now = START + STALE_AFTER;
+    expect((await state.route('/imports', 'GET')).body.jobs).toEqual([]);
+  });
+
+  test('/imports 는 여행이 남아 있는지 하나씩 확인한다 (동시 호출 제한)', async () => {
+    const flight = { now: 0, max: 0 };
+    await build({
+      tweakCtx: (ctx) => ({
+        ...ctx,
+        trips: {
+          ...ctx.trips,
+          getById: async (tripId: number) => {
+            flight.now += 1;
+            flight.max = Math.max(flight.max, flight.now);
+            await new Promise((resolve) => setTimeout(resolve, CHECK_DELAY_MS));
+            flight.now -= 1;
+            return ctx.trips.getById(tripId);
+          },
+        },
+      }),
+    });
+    await Promise.all(
+      EXTRA_TRIPS.map(async (nolTripId, index) => {
+        const tripId = index + EXTRA_TRIP_BASE;
+        state.trips[tripId] = { members: [ME], data: { id: tripId } };
+        const { job } = await claimJob(state.ctx, ME, nolTripId, nolTripId, START);
+        await startJob(state.ctx, job.id, { tripId, ops: [], skipped: [], dayIds: {}, categoryIds: {}, now: START });
+        await recordOp(state.ctx, job.id, { cursor: 0, status: 'done', now: START });
+      }),
+    );
+    await state.route('/imports', 'GET');
+    expect(flight.max).toBe(1);
   });
 
   test('없는 jobId 는 ok:false no_job', async () => {

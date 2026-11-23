@@ -228,15 +228,18 @@ export async function runStep(
   budget: StepBudget,
   getPhoto: typeof fetchPhoto = fetchPhoto,
 ): Promise<StepOutcome> {
-  const loaded = await loadJob(ctx, jobId, userId);
-  if (!loaded) return { kind: 'no_job' };
-  if (loaded.status === 'done') return { kind: 'ran', job: loaded };
-  // start 가 아직 여행을 만드는 중이다.
-  if (loaded.status === 'creating') return { kind: 'busy' };
-
+  // 잠금을 먼저 잡고 나서 읽는다. 먼저 읽으면, 그사이 다른 step 이 나아간 뒤의 낡은 진행 위치로
+  // 작업을 다시 하게 된다.
   const startedAt = budget.now();
-  if (!(await acquireLease(ctx, jobId, userId, startedAt, LEASE_MS))) return { kind: 'busy' };
+  if (!(await acquireLease(ctx, jobId, userId, startedAt, LEASE_MS))) {
+    return (await loadJob(ctx, jobId, userId)) ? { kind: 'busy' } : { kind: 'no_job' };
+  }
   try {
+    const loaded = await loadJob(ctx, jobId, userId);
+    if (!loaded) return { kind: 'no_job' };
+    if (loaded.status === 'done') return { kind: 'ran', job: loaded };
+    // start 가 아직 여행을 만드는 중이다.
+    if (loaded.status === 'creating') return { kind: 'busy' };
     const job = await resumed(ctx, loaded, startedAt);
     const initial: RunState = {
       job,

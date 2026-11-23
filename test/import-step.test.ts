@@ -191,6 +191,30 @@ describe('runStep', () => {
     await runStep(state.ctx, slow, state.jobId, ME, budget(clock(TICK_SMALL), { maxOps: 1 }), okPhoto);
   });
 
+  test('잠금을 잡기 전에 읽은 낡은 진행 위치로 작업을 다시 하지 않는다', async () => {
+    // 탭 B 가 job 을 읽는 사이에 탭 A 가 끝까지 가져오고 잠금을 푼 경우.
+    const fake = fakeWriter();
+    const base = state.ctx;
+    const gate = { tabARan: false };
+    const tabB: PluginContext = {
+      ...base,
+      db: {
+        ...base.db,
+        query: async (sql: string, ...args: unknown[]) => {
+          const rows = await base.db.query(sql, ...args);
+          if (!gate.tabARan && sql.startsWith('SELECT * FROM import_jobs')) {
+            gate.tabARan = true;
+            await runStep(base, fake.writer, state.jobId, ME, budget(clock(TICK_SMALL)), okPhoto);
+          }
+          return rows as never;
+        },
+      },
+    };
+    await runStep(tabB, fake.writer, state.jobId, ME, budget(clock(TICK_SMALL)), okPhoto);
+    await untilDone(fake, clock(TICK_SMALL));
+    expect(fake.calls).toEqual(expectedCalls());
+  });
+
   test('없는 job 이면 no_job', async () => {
     expect(await runStep(state.ctx, fakeWriter().writer, 'missing', ME, budget(clock(TICK_SMALL)), okPhoto)).toEqual({
       kind: 'no_job',

@@ -173,6 +173,15 @@ export async function startJob(
   );
 }
 
+/** start 가 여행을 만들다 멈춘 채 오래된 'creating' 줄을 지운다 (화면을 다시 열었을 때 정리용). */
+export async function dropStaleCreating(ctx: PluginContext, userId: number, now: number): Promise<void> {
+  await ctx.db.exec(
+    "DELETE FROM import_jobs WHERE user_id = ? AND status = 'creating' AND updated_at < ?",
+    userId,
+    now - STALE_CREATING_MS,
+  );
+}
+
 export async function dropJob(ctx: PluginContext, id: string): Promise<void> {
   await ctx.db.tx([
     { sql: 'DELETE FROM import_places WHERE job_id = ?', args: [id] },

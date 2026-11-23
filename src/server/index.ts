@@ -3,7 +3,17 @@ import { z } from 'zod';
 import { toOperations } from '../import/ops';
 import { fetchPhoto } from '../import/photo';
 import { runStep, STEP_BUDGET } from '../import/step';
-import { claimJob, deleteJobsOf, dropJob, listJobs, loadJob, migrateJobs, startJob, type JobSummary } from '../import/store';
+import {
+  claimJob,
+  deleteJobsOf,
+  dropJob,
+  dropStaleCreating,
+  listJobs,
+  loadJob,
+  migrateJobs,
+  startJob,
+  type JobSummary,
+} from '../import/store';
 import { isRateLimitError, META_IMPORT_STATUS, META_NOL_TRIP_ID, trekWriterFrom, type TrekWriter } from '../import/writer';
 import { createNolClient, NolAuthError, NolBlockedError, NolResponseError, TripSummarySchema } from '../nol/client';
 import { hasSession, normalizeCookie, parseCookie } from '../nol/cookie';
@@ -28,6 +38,11 @@ const HTTP_BAD_GATEWAY = 502;
 const JSON_HEADERS = { 'content-type': 'application/json' } as const;
 /** 가져오기 때 야놀자 일정 요청 사이 대기. 라우트 30초 안에 여러 날을 받도록 내보내기 도구보다 짧게. */
 const IMPORT_NOL_DELAY_MS = 300;
+/**
+ * start 가 여행을 만들기 시작해도 되는 마지막 시각 (시작부터). TREK 은 라우트를 30초에 끊고, 끊긴 뒤의
+ * ctx 호출은 거부된다. 여행을 만든 뒤에도 날짜·분류·저장·meta 호출이 남아 있으니 여유를 둔다.
+ */
+const START_DEADLINE_MS = 20_000;
 
 const ErrorCode = {
   NoCookie: 'no_cookie',
@@ -40,6 +55,7 @@ const ErrorCode = {
   AlreadyImported: 'already_imported',
   NoJob: 'no_job',
   Busy: 'busy',
+  TooSlow: 'too_slow',
   Unknown: 'unknown',
 } as const;
 type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -132,13 +148,26 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
     req.user ? run(req.user.id) : fail(HTTP_UNAUTHORIZED, ErrorCode.NoUser, '로그인한 사용자만 쓸 수 있습니다.');
 
   /** 여행을 만들고 작업을 채운다. 중간에 실패하면 job 줄을 지우고, 이미 만든 여행 id 를 알린다. */
-  const startImport = async (ctx: PluginContext, job: JobSummary, cookie: string, trip: z.infer<typeof TripSummarySchema>) => {
+  const startImport = async (
+    ctx: PluginContext,
+    job: JobSummary,
+    cookie: string,
+    trip: z.infer<typeof TripSummarySchema>,
+    startedAt: number,
+  ): Promise<PluginResponse> => {
     const writer = writerFor(ctx);
     const created: { tripId: number | null } = { tripId: null };
     try {
       const client = await nolClient(ctx, cookie, deps.nolDelayMs ?? IMPORT_NOL_DELAY_MS);
       const plan = buildImportPlan(await client.getTrip(trip));
       const ops = toOperations(plan);
+      if (now() - startedAt > START_DEADLINE_MS) {
+        // 여기서 여행을 만들면 라우트가 끊겨 반쯤 만들어진 여행이 남을 수 있다. 만들지 않고 알린다.
+        await dropJob(ctx, job.id);
+        return softFail(ErrorCode.TooSlow, {
+          message: `${trip.title}: 야놀자에서 일정을 받는 데 시간이 오래 걸려 여행을 만들지 않았습니다. 다시 시도해 주세요.`,
+        });
+      }
       created.tripId = await writer.createTrip(plan.trip, plan.days.length);
       const tripId = created.tripId;
       const dayIds = await writer.dayIds(tripId);
@@ -203,7 +232,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         },
       },
       {
-        // 내 가져오기 작업들. TREK 에서 지운 여행의 끝난 작업은 지워서 다시 가져올 수 있게 한다.
+        // 내 가져오기 작업들. 여행이 TREK 에서 지워진 작업과 오래 멈춘 시작 줄은 지워서 다시 가져올 수 있게 한다.
         method: 'GET',
         path: '/imports',
         auth: true,
@@ -212,15 +241,16 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
           return withUser(req, async (userId) => {
             try {
               const writer = writerFor(ctx);
+              await dropStaleCreating(ctx, userId, now());
               const jobs = await listJobs(ctx, userId);
-              const checked = await Promise.all(
-                jobs.map(async (job) => {
-                  if (job.status !== 'done' || job.tripId === null || (await writer.tripExists(job.tripId))) return job;
-                  await dropJob(ctx, job.id);
-                  return null;
-                }),
-              );
-              return respond(HTTP_OK, { ok: true, jobs: checked.filter((job): job is JobSummary => job !== null) });
+              // TREK 은 동시 호출 수를 제한하므로 하나씩 확인한다.
+              const kept = await jobs.reduce<Promise<readonly JobSummary[]>>(async (previous, job) => {
+                const list = await previous;
+                if (job.tripId === null || (await writer.tripExists(job.tripId))) return [...list, job];
+                await dropJob(ctx, job.id);
+                return list;
+              }, Promise.resolve([]));
+              return respond(HTTP_OK, { ok: true, jobs: kept });
             } catch (error) {
               return failFrom(error);
             }
@@ -242,9 +272,10 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
             if (problem) return problem;
             try {
               const { trip } = body.data;
+              const startedAt = now();
               const claimed = await claimJob(ctx, userId, trip.id, trip.title, now());
               if (!claimed.created) return softFail(ErrorCode.AlreadyImported, { job: claimed.job });
-              return await startImport(ctx, claimed.job, cookie, trip);
+              return await startImport(ctx, claimed.job, cookie, trip, startedAt);
             } catch (error) {
               return failFrom(error);
             }
