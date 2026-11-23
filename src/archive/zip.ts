@@ -36,6 +36,8 @@ const ZIP64_MARK_16 = 0xffff;
  * 압축 폭탄이 프로세스를 죽이지 않게 풀기 전에 선언 크기를 보고, 풀 때도 선언 크기에서 끊는다.
  */
 export const DEFAULT_MAX_TOTAL_BYTES = 67_108_864;
+/** 항목 수 상한. 묶음은 여행 수 + 사진 수라 수백 개면 충분하다. */
+export const MAX_ENTRIES = 5_000;
 /** inflate 의 출력 상한은 1 이상이어야 한다 */
 const MIN_OUTPUT_LIMIT = 1;
 
@@ -189,11 +191,16 @@ const readHeader = (archive: Buffer, at: number): { readonly header: Header; rea
   };
 };
 
-const readHeaders = (archive: Buffer, at: number, left: number): readonly Header[] => {
-  if (left === 0) return [];
-  const { header, next } = readHeader(archive, at);
-  return [header, ...readHeaders(archive, next, left - 1)];
-};
+/** 중앙 디렉터리를 처음부터 차례로 읽는다 (재귀 없이, 항목마다 배열을 복사하지 않고). */
+const readHeaders = (archive: Buffer, at: number, count: number): readonly Header[] =>
+  Array.from({ length: count }).reduce<{ headers: Header[]; next: number }>(
+    (state) => {
+      const { header, next } = readHeader(archive, state.next);
+      state.headers.push(header);
+      return { headers: state.headers, next };
+    },
+    { headers: [], next: at },
+  ).headers;
 
 const decodeEntry = (archive: Buffer, header: Header): ZipEntry => {
   const { name, offset, compressed, size } = header;
@@ -223,6 +230,7 @@ export function readZip(archive: Buffer, options: { readonly maxTotalBytes?: num
     const count = archive.readUInt16LE(end + END.at.totalCount);
     const centralOffset = archive.readUInt32LE(end + END.at.centralOffset);
     if (count === ZIP64_MARK_16 || centralOffset === ZIP64_MARK_32) fail('zip64 파일은 읽을 수 없습니다');
+    if (count > MAX_ENTRIES) fail(`항목이 너무 많습니다 (${count}개, 상한 ${MAX_ENTRIES})`);
     const headers = readHeaders(archive, centralOffset, count);
     const total = headers.reduce((sum, header) => sum + header.size, 0);
     if (total > maxTotalBytes) fail(`풀면 너무 큽니다 (${total} 바이트, 상한 ${maxTotalBytes})`);

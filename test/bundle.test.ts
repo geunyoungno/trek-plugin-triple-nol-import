@@ -67,6 +67,14 @@ describe('내보내기 묶음', () => {
     expect(() => readBundle(patchManifest(buildBundle(withoutPhotos(), EXPORTED_AT), patch))).toThrow(BundleError);
   });
 
+  test('폴더째 다시 묶은 zip(이름 앞에 폴더, __MACOSX 포함)도 읽는다', () => {
+    const rezipped = writeZip([
+      ...readZip(buildBundle(withoutPhotos(), EXPORTED_AT)).map((entry) => ({ name: `nol-trips/${entry.name}`, data: entry.data })),
+      { name: '__MACOSX/nol-trips/._manifest.json', data: Buffer.from('mac') },
+    ]);
+    expect(readBundle(rezipped).trips).toEqual(withoutPhotos());
+  });
+
   test('zip 이 아니면 BundleError', () => {
     expect(() => readBundle(Buffer.from('hello'))).toThrow(BundleError);
   });

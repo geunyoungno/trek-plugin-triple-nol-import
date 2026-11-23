@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { readZip, writeZip, ZipFormatError, type ZipEntry } from '../src/archive/zip';
+import { MAX_ENTRIES, readZip, writeZip, ZipFormatError, type ZipEntry } from '../src/archive/zip';
 
 // 의존성 없는 zip 쓰기·읽기. 내보내기는 무압축으로 쓰고, 읽기는 다른 도구로 다시 압축한 것(DEFLATE)도 받는다.
 
@@ -47,6 +47,11 @@ describe('zip', () => {
   test('DEFLATE 로 압축된 항목도 읽는다', () => {
     const compressed = writeZip(ENTRIES, { compress: true });
     expect(plain(readZip(compressed))).toEqual(plain(ENTRIES));
+  });
+
+  test('항목이 상한보다 많으면 풀지 않고 거절한다', () => {
+    const many = writeZip(Array.from({ length: MAX_ENTRIES + 1 }, (_, index) => ({ name: `f${index}`, data: Buffer.alloc(0) })));
+    expect(() => readZip(many)).toThrow('항목이 너무 많습니다');
   });
 
   test('풀린 크기의 합이 상한을 넘으면 풀기 전에 거절한다', () => {

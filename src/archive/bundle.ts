@@ -16,6 +16,9 @@ export const BUNDLE_VERSION = 1;
 export const MAX_TRIP_JSON_CHARS = 90_000;
 
 const MANIFEST = 'manifest.json';
+/** macOS Finder 로 다시 묶으면 덧붙는 폴더 */
+const MAC_METADATA_DIR = '__MACOSX/';
+const PATH_SEPARATOR = '/';
 const TRIPS_DIR = 'trips/';
 const PHOTOS_DIR = 'photos/';
 const EXTENSION_SEPARATOR = '.';
@@ -211,7 +214,14 @@ export function readBundle(archive: Buffer): {
       throw notOurs(error instanceof ZipFormatError ? error.message : String(error));
     }
   })();
-  const byName = new Map(entries.map((entry) => [entry.name, entry]));
+  // 압축을 풀었다가 폴더째 다시 묶으면 모든 이름 앞에 "폴더/" 가 붙는다. manifest 가 있는 곳을 뿌리로 삼는다.
+  const manifestPaths = entries
+    .map((entry) => entry.name)
+    .filter((name) => !name.startsWith(MAC_METADATA_DIR) && (name === MANIFEST || name.endsWith(`${PATH_SEPARATOR}${MANIFEST}`)));
+  const root = manifestPaths.length === 1 ? (manifestPaths[0] ?? MANIFEST).slice(0, -MANIFEST.length) : '';
+  const byName = new Map(
+    entries.filter((entry) => entry.name.startsWith(root)).map((entry) => [entry.name.slice(root.length), entry]),
+  );
   const manifest = parseJson(ManifestSchema, byName.get(MANIFEST), MANIFEST);
   const trips = manifest.trips.map((summary): BundleTrip => {
     const file = parseJson(TripFileSchema, byName.get(summary.file), summary.file);
