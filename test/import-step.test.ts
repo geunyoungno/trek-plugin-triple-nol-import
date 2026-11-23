@@ -69,6 +69,7 @@ const fakeWriter = (): FakeWriter => {
     assign: async () => write('assign'),
     createNote: async () => write('note'),
     createFlight: async () => write('flight'),
+    createStay: async () => write('stay'),
     attachFile: async () => write('photo'),
     setMeta: async (_trip, key, value) => write(`meta:${key}=${value}`),
   };

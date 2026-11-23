@@ -36,17 +36,17 @@ describe('toOperations', () => {
   test.each([
     {
       file: 'danang-day1.json',
-      counts: { place: DANANG_PLACES, assign: DANANG_ASSIGNS, flight: ONE, photo: DANANG_PHOTOS, finish: ONE },
+      counts: { place: DANANG_PLACES, assign: DANANG_ASSIGNS, stay: ONE, flight: ONE, photo: DANANG_PHOTOS, finish: ONE },
     },
     {
       file: 'fukuoka-day1.json',
-      counts: { place: FUKUOKA_PLACES, assign: FUKUOKA_PLACES, note: FUKUOKA_NOTES, flight: ONE, photo: ONE, finish: ONE },
+      counts: { place: FUKUOKA_PLACES, assign: FUKUOKA_PLACES, note: FUKUOKA_NOTES, stay: ONE, flight: ONE, photo: ONE, finish: ONE },
     },
   ])('$file 의 작업 종류별 개수', ({ file, counts }) => {
     expect(countKinds(opsOf(file))).toEqual(counts);
   });
 
-  test('장소 → 하루 순서 → 항공편 → 사진 → finish 순서', () => {
+  test('장소 → 하루 순서 → 숙박 구간 → 항공편 → 사진 → finish 순서', () => {
     expect(opsOf('fukuoka-day1.json').map((op) => op.kind)).toEqual([
       'place',
       'place',
@@ -56,6 +56,7 @@ describe('toOperations', () => {
       'assign',
       'assign',
       'assign',
+      'stay',
       'flight',
       'photo',
       'finish',

@@ -5,7 +5,7 @@ import type { TrekDayItem, TrekImportPlan } from '../trek/plan';
 
 // 가져오기 계획 → 순서 있는 작업 목록.
 // 작업마다 TREK 에 보낼 값을 품어서, 가져오기 작업(job)에는 이 목록만 저장하면 된다 (계획은 따로 두지 않는다).
-// 순서: 장소 전부 → 일차 오름차순으로 그날의 배치·날짜 메모 → 항공편 → 사진 → 완료 표시.
+// 순서: 장소 전부 → 일차 오름차순으로 그날의 배치·날짜 메모 → 숙박 구간 → 항공편 → 사진 → 완료 표시.
 // 배치는 장소 id 가 있어야 하므로 장소가 먼저고, 한 날 안의 순서가 곧 TREK 화면 순서다.
 
 export type ImportOp =
@@ -18,6 +18,8 @@ export type ImportOp =
       readonly body: string | null;
       readonly sortOrder: number;
     }
+  /** 숙박 구간. 배치 뒤에 만든다 — TREK 이 첫날에 숙소를 스스로 배치하는데, 이미 배치돼 있으면 건너뛰기 때문이다. */
+  | { readonly kind: 'stay'; readonly placeKey: string; readonly firstDay: number; readonly lastDay: number }
   | { readonly kind: 'flight'; readonly input: TrekFlightInput }
   | { readonly kind: 'photo'; readonly url: string; readonly placeKey: string | null; readonly description: string | null }
   | { readonly kind: 'finish' };
@@ -67,6 +69,7 @@ export const ImportOpSchema: z.ZodType<ImportOp> = z.discriminatedUnion('kind', 
   z.object({ kind: z.literal('place'), placeKey: z.string(), input: PlaceInputSchema, category: CategorySchema }),
   z.object({ kind: z.literal('assign'), day: z.number(), placeKey: z.string(), notes: nullableText }),
   z.object({ kind: z.literal('note'), day: z.number(), text: z.string(), body: nullableText, sortOrder: z.number() }),
+  z.object({ kind: z.literal('stay'), placeKey: z.string(), firstDay: z.number(), lastDay: z.number() }),
   z.object({ kind: z.literal('flight'), input: FlightInputSchema }),
   z.object({ kind: z.literal('photo'), url: z.string(), placeKey: nullableText, description: nullableText }),
   z.object({ kind: z.literal('finish') }),
@@ -88,6 +91,12 @@ export function toOperations(plan: TrekImportPlan): readonly ImportOp[] {
       category: place.category,
     })),
     ...[...plan.days].sort((left, right) => left.day - right.day).flatMap((day) => day.items.map(dayOp(day.day))),
+    ...plan.stays.map((stay): ImportOp => ({
+      kind: 'stay',
+      placeKey: stay.placeKey,
+      firstDay: stay.firstDay,
+      lastDay: stay.lastDay,
+    })),
     ...plan.flights.map((input: TrekFlightInput): ImportOp => ({ kind: 'flight', input })),
     ...plan.photos.map((photo): ImportOp => ({
       kind: 'photo',

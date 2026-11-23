@@ -107,6 +107,16 @@ const HANDLERS: Handlers = {
     await writer.createNote(tripIdOf(state), dayId, { text: op.text, body: op.body, sortOrder: op.sortOrder });
     return {};
   },
+  stay: async (op, state, { writer }) => {
+    const label = placeLabel(state, op.placeKey);
+    const startDayId = dayIdOf(state, op.firstDay);
+    const endDayId = dayIdOf(state, op.lastDay);
+    const placeId = state.placeIds[op.placeKey];
+    if (startDayId === null || endDayId === null) return skippedOn(op.firstDay, 'STAY', label, 'TREK 에 그 일차가 없음');
+    if (placeId === undefined) return skippedOn(op.firstDay, 'STAY', label, '장소를 만들지 못함');
+    await writer.createStay(tripIdOf(state), placeId, startDayId, endDayId);
+    return {};
+  },
   flight: async (op, state, { writer }) => {
     await writer.createFlight(tripIdOf(state), op.input);
     return {};

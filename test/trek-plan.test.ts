@@ -66,6 +66,23 @@ describe('buildImportPlan', () => {
   });
 
   test.each([
+    { name: '여러 날에 나오면 첫날~마지막 날', days: [[0], [], [0]], stays: [[1, 3]] },
+    { name: '한 날에만 나오면 그날~다음 날 (1박)', days: [[0], [], []], stays: [[1, 2]] },
+    { name: '마지막 날에만 나오면 그날 하루', days: [[], [], [1]], stays: [[3, 3]] },
+  ])('숙박 구간: $name', ({ days, stays }) => {
+    const hotels = tripFrom('jeonju-day1.json').days[0]?.plans ?? [];
+    const trip = {
+      ...tripFrom('jeonju-day1.json'),
+      days: days.map((indexes, index) => ({
+        day: index + 1,
+        date: null,
+        plans: indexes.map((at) => hotels[at]).filter((plan): plan is NolPlan => plan !== undefined),
+      })),
+    };
+    expect(buildImportPlan(trip).stays.map((stay) => [stay.firstDay, stay.lastDay])).toEqual(stays);
+  });
+
+  test.each([
     { name: '한시장', category: 'Shopping' },
     { name: '투란 스파 앤 네일', category: 'Activity' },
     { name: '마담 란', category: 'Restaurant' },

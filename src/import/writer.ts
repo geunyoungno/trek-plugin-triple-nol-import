@@ -20,6 +20,8 @@ export interface TrekWriter {
   assign(tripId: number, dayId: number, placeId: number, notes: string | null): Promise<void>;
   createNote(tripId: number, dayId: number, note: NoteInput): Promise<void>;
   createFlight(tripId: number, input: TrekFlightInput): Promise<void>;
+  /** 숙박 구간. TREK 이 짝이 되는 호텔 예약과 (그날 배치가 없으면) 첫날 배치를 함께 만든다. */
+  createStay(tripId: number, placeId: number, startDayId: number, endDayId: number): Promise<void>;
   attachFile(tripId: number, file: PhotoFile, placeId: number | null, description: string | null): Promise<void>;
   setMeta(tripId: number, key: string, value: string): Promise<void>;
 }
@@ -127,6 +129,10 @@ export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: n
 
     async createFlight(tripId, input) {
       await call(() => ctx.reservations.create(tripId, withoutEmpty({ ...input })));
+    },
+
+    async createStay(tripId, placeId, startDayId, endDayId) {
+      await call(() => ctx.accommodations.create(tripId, { place_id: placeId, start_day_id: startDayId, end_day_id: endDayId }));
     },
 
     async attachFile(tripId, file, placeId, description) {

@@ -63,6 +63,7 @@ interface TripFixture {
   places?: unknown[];
   assignments?: unknown[];
   reservations?: unknown[];
+  accommodations?: unknown[];
   files?: unknown[];
 }
 
@@ -120,6 +121,7 @@ describe('가져오기 경로', () => {
     expect(trip.places).toHaveLength(DANANG_PLACES);
     expect(trip.assignments).toHaveLength(DANANG_ASSIGNS);
     expect(trip.reservations).toHaveLength(1);
+    expect(trip.accommodations).toHaveLength(1);
     const skippedPhotos = finished.skipped?.filter((item) => item.type === 'PHOTO') ?? [];
     expect((trip.files?.length ?? 0) + skippedPhotos.length).toBe(DANANG_PHOTOS);
   });

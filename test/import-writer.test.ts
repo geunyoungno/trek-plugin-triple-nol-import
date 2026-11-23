@@ -25,6 +25,7 @@ interface TripFixture {
   days?: unknown[];
   daynotes?: unknown[];
   places?: unknown[];
+  accommodations?: unknown[];
   data?: unknown;
 }
 
@@ -103,6 +104,14 @@ describe('trekWriterFrom', () => {
     await expect(trekWriterFrom(limited, { minGapMs: 0 }).createPlace(TRIP, input, null)).rejects.toBeInstanceOf(
       RateLimitedError,
     );
+  });
+
+  test('createStay 는 장소와 시작·끝 날짜로 숙박 구간을 만든다', async () => {
+    const { ctx, trips } = hostWith({ members: [USER], places: [{ id: PLACE, trip_id: TRIP, name: '호텔' }] });
+    await trekWriterFrom(ctx, { minGapMs: 0 }).createStay(TRIP, PLACE, FIRST_DAY_ID, SECOND_DAY_ID);
+    expect(trips[TRIP]?.accommodations).toEqual([
+      expect.objectContaining({ place_id: PLACE, start_day_id: FIRST_DAY_ID, end_day_id: SECOND_DAY_ID }),
+    ]);
   });
 
   test('tripExists 는 접근할 수 없는 여행이면 false', async () => {

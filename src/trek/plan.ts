@@ -175,16 +175,30 @@ const tripInputOf = (trip: NolTrip): TrekTripInput => {
   };
 };
 
-/** 숙소(Hotel 분류)가 배치된 첫날과 마지막 날. */
-const staysOf = (days: readonly TrekDayDraft[], places: readonly TrekPlaceDraft[]): TrekStayCandidate[] =>
-  places
+/** 숙소가 한 날에만 나오면 체크인만 적어 둔 것으로 보고 1박으로 친다 (사용자 결정 2026-11-23). */
+const ONE_NIGHT = 1;
+
+/**
+ * 숙소(Hotel 분류)가 배치된 첫날~마지막 날. 한 날에만 나오면 그날~다음 날,
+ * 그날이 여행 마지막 날이면 그날 하루. 날짜는 TREK 화면에서 고칠 수 있다.
+ */
+const staysOf = (days: readonly TrekDayDraft[], places: readonly TrekPlaceDraft[]): TrekStayCandidate[] => {
+  const lastTripDay = Math.max(...days.map((day) => day.day));
+  return places
     .filter((place) => place.category === 'Hotel')
     .map((place) => {
       const dayNumbers = days
         .filter((day) => day.items.some((item) => item.kind === 'assign' && item.placeKey === place.key))
         .map((day) => day.day);
-      return { placeKey: place.key, firstDay: Math.min(...dayNumbers), lastDay: Math.max(...dayNumbers) };
+      const firstDay = Math.min(...dayNumbers);
+      const lastDay = Math.max(...dayNumbers);
+      return {
+        placeKey: place.key,
+        firstDay,
+        lastDay: firstDay === lastDay ? Math.min(firstDay + ONE_NIGHT, lastTripDay) : lastDay,
+      };
     });
+};
 
 /** 정리된 야놀자 여행 하나를 TREK 가져오기 계획으로 바꾼다. */
 export function buildImportPlan(trip: NolTrip): TrekImportPlan {

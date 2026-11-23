@@ -12,6 +12,7 @@ export const IMPORT_GRANTS: readonly string[] = [
   'db:write:itinerary',
   'db:write:daynotes',
   'db:write:reservations',
+  'db:write:accommodations',
   'db:write:files',
   'db:read:categories',
   'db:meta',
