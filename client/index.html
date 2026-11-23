@@ -19,7 +19,9 @@
     <div class="trek-title">트리플·NOL 여행 가져오기</div>
     <p class="trek-muted" id="status">쿠키 상태를 확인하는 중입니다.</p>
     <div class="trek-cluster">
-      <button class="trek-btn" id="load">내 여행 목록 불러오기</button>
+      <button class="trek-btn" id="load">야놀자에서 목록 불러오기 (쿠키)</button>
+      <label class="trek-btn" id="file-label" for="file">파일로 가져오기 (zip)</label>
+      <input type="file" id="file" accept=".zip,application/zip" hidden />
       <button class="trek-btn trek-btn--primary" id="import" hidden>선택한 여행 가져오기</button>
       <span class="trek-chip" id="count" hidden></span>
     </div>
@@ -27,6 +29,10 @@
     <p class="trek-muted">
       장소·일정 순서·메모·항공편·사진을 새 TREK 여행으로 만듭니다. 야놀자에는 조회만 합니다.
       사진은 여행 파일로 붙고, 장소 대표 사진은 정해지지 않습니다.
+    </p>
+    <p class="trek-muted">
+      쿠키를 TREK 에 넣고 싶지 않으면, 맥에서 <code>NOL_COOKIE="$(pbpaste)" node dist/cli/export.mjs --zip</code>
+      (사진까지는 <code>--with-photos</code>) 으로 만든 <code>nol-trips.zip</code> 을 "파일로 가져오기" 로 올리세요.
     </p>
   </div>
   <script>
@@ -40,12 +46,16 @@
     // TREK 은 라우트를 30초에 끊는데, 끊긴 요청은 화면에 답이 오지 않을 수 있다. 그보다 조금 길게 기다리고 포기한다.
     var INVOKE_TIMEOUT_MS = 40000;
     var STATUS_LABEL = { done: '가져옴', running: '진행 중', failed: '실패', creating: '시작 중' };
+    // TREK 은 플러그인 요청 본문을 100KB 로 막는다. 파일은 base64 를 이만큼씩 잘라 보낸다 (서버와 같은 값).
+    var MAX_CHUNK_CHARS = 60000;
 
     var statusEl = document.getElementById('status');
     var countEl = document.getElementById('count');
     var tripsEl = document.getElementById('trips');
     var loadBtn = document.getElementById('load');
     var importBtn = document.getElementById('import');
+    var fileInput = document.getElementById('file');
+    var fileLabel = document.getElementById('file-label');
     // 여행 id → 그 줄의 화면 요소들
     var rows = {};
     var working = false;
@@ -82,6 +92,8 @@
       working = on;
       loadBtn.disabled = on;
       importBtn.disabled = on;
+      fileInput.disabled = on;
+      fileLabel.setAttribute('aria-disabled', on ? 'true' : 'false');
       Object.keys(rows).forEach(function (id) {
         var r = rows[id];
         if (r.check) r.check.disabled = on;
@@ -133,7 +145,8 @@
         : '작업 ' + job.done + ' / ' + job.total + (job.error ? ' · 오류: ' + job.error : '');
     }
 
-    function row(trip, job) {
+    // startBody: /import/start 에 보낼 본문 (쿠키 모드 { trip }, 파일 모드 { source: 'file', uploadId, tripId })
+    function row(trip, job, startBody) {
       var card = el('div', 'trek-card');
       var line = el('div', 'row');
       var main = el('div', 'row-main');
@@ -148,7 +161,7 @@
       line.appendChild(main);
       line.appendChild(actions);
       card.appendChild(line);
-      var r = { trip: trip, actions: actions, progress: progress, skipped: skipped, job: null, check: null, resume: null };
+      var r = { trip: trip, startBody: startBody, actions: actions, progress: progress, skipped: skipped, job: null, check: null, resume: null };
       rows[trip.id] = r;
       showJob(r, job);
       return card;
@@ -181,10 +194,10 @@
     }
 
     async function importOne(r) {
-      r.progress.textContent = '야놀자에서 일정을 받는 중…';
+      r.progress.textContent = r.startBody.source === 'file' ? '가져오기를 준비하는 중…' : '야놀자에서 일정을 받는 중…';
       var res;
       try {
-        res = await call('/import/start', { method: 'POST', body: { trip: r.trip } });
+        res = await call('/import/start', { method: 'POST', body: r.startBody });
       } catch (e) {
         // 시작이 서버에서는 끝났을 수 있다. 남은 기록이 있으면 "이어 하기" 가 뜬다.
         trek.notify('error', r.trip.title + ': ' + e.message);
@@ -225,23 +238,82 @@
       }
     }
 
+    // 여행 목록을 그린다. 이미 가져온·진행 중인 여행은 /imports 의 기록으로 표시한다.
+    async function showList(trips, startBodyOf) {
+      tripsEl.replaceChildren();
+      rows = {};
+      var imports = await call('/imports');
+      var jobs = {};
+      (imports.ok ? imports.jobs : []).forEach(function (job) { jobs[job.nolTripId] = job; });
+      countEl.hidden = false;
+      countEl.textContent = trips.length + '개';
+      importBtn.hidden = !trips.length;
+      trips.forEach(function (trip) { tripsEl.appendChild(row(trip, jobs[trip.id] || null, startBodyOf(trip))); });
+    }
+
     loadBtn.addEventListener('click', function () {
       runExclusive(async function () {
-        tripsEl.replaceChildren();
-        rows = {};
-        var results = await Promise.all([call('/trips'), call('/imports')]);
-        var data = results[0];
-        var imports = results[1];
+        var data = await call('/trips');
         if (!data.ok) throw new Error(data.message);
-        var jobs = {};
-        (imports.ok ? imports.jobs : []).forEach(function (job) { jobs[job.nolTripId] = job; });
-        countEl.hidden = false;
-        countEl.textContent = data.items.length + '개';
-        importBtn.hidden = !data.items.length;
         if (!data.items.length) {
           statusEl.textContent = '여행이 0개로 왔습니다. 로그인이 풀렸을 수 있으니 쿠키를 새로 넣어 주세요.';
         }
-        data.items.forEach(function (trip) { tripsEl.appendChild(row(trip, jobs[trip.id] || null)); });
+        await showList(data.items, function (trip) { return { trip: trip }; });
+      });
+    });
+
+    function readAsBase64(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
+        reader.onerror = function () { reject(new Error('파일을 읽지 못했습니다.')); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function newUploadId() {
+      // 격리된 틀이 http 로 열리면 crypto.randomUUID 가 없을 수 있다.
+      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
+
+    async function sendChunks(uploadId, pieces, indexes) {
+      for (var i = 0; i < indexes.length; i++) {
+        var index = indexes[i];
+        statusEl.textContent = '파일을 올리는 중… ' + (i + 1) + ' / ' + indexes.length;
+        var res = await call('/upload/chunk', { method: 'POST', body: { uploadId: uploadId, index: index, total: pieces.length, data: pieces[index] } });
+        if (!res.ok) throw new Error(res.message || res.code);
+      }
+    }
+
+    // zip 을 잘라 올리고 서버가 풀게 한다. 빠진 조각이 있으면 한 번 더 보낸다.
+    async function uploadZip(file) {
+      var text = await readAsBase64(file);
+      var pieces = [];
+      for (var at = 0; at < text.length; at += MAX_CHUNK_CHARS) pieces.push(text.slice(at, at + MAX_CHUNK_CHARS));
+      if (!pieces.length) throw new Error('빈 파일입니다.');
+      var uploadId = newUploadId();
+      await sendChunks(uploadId, pieces, pieces.map(function (_, index) { return index; }));
+      var done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
+      if (!done.ok && done.code === 'incomplete') {
+        await sendChunks(uploadId, pieces, done.missing);
+        done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
+      }
+      if (!done.ok) throw new Error(done.message || '파일을 올리지 못했습니다. 처음부터 다시 올려 주세요.');
+      return { uploadId: uploadId, withPhotos: done.withPhotos, trips: done.trips };
+    }
+
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (!file) return;
+      runExclusive(async function () {
+        var uploaded = await uploadZip(file);
+        statusEl.textContent = '파일: ' + file.name + ' · 여행 ' + uploaded.trips.length + '개 · ' +
+          (uploaded.withPhotos ? '사진 포함' : '사진 없음 (사진은 붙지 않습니다)');
+        var trips = uploaded.trips.map(function (trip) {
+          return { id: trip.id, title: trip.title || trip.id, localStartDate: trip.startDate || '?', localEndDate: trip.endDate || '?' };
+        });
+        await showList(trips, function (trip) { return { source: 'file', uploadId: uploaded.uploadId, tripId: trip.id }; });
       });
     });
 
