@@ -42,9 +42,22 @@ TREK 없이 쓸 수 있는 터미널용 내보내기 도구도 들어 있습니�
 
 | Permission | Why |
 | --- | --- |
-| `http:outbound:tour.yanolja.com` | 내 여행 목록과 일정을 조회하기 위해 NOL 서버에 접속합니다. 다른 곳에는 접속하지 않습니다. |
-
-가져오기 기능을 추가할 때 여행·날짜·장소·예약을 만드는 권한이 더해집니다.
+| `http:outbound:tour.yanolja.com` | 내 여행 목록과 일정을 조회하기 위해 NOL 서버에 접속합니다. 조회만 하고 아무것도 바꾸지 않습니다. |
+| `http:outbound:multimedia.yanolja.com` | 장소·메모 사진을 받습니다 (쿠키 없이 받는 공개 주소). |
+| `http:outbound:media.triple.guide` | 트리플에서 옮겨진 장소 사진을 받습니다. |
+| `http:outbound:yaimg.yanolja.com` | 숙소 사진을 받습니다. |
+| `http:outbound:image6.yanolja.com` | 숙소 사진을 받습니다. |
+| `db:own` | 가져오기 진행 상황(어디까지 했는지)을 플러그인 전용 DB 에 저장해, 중간에 끊겨도 이어 할 수 있게 합니다. 끝나면 일정 내용은 지웁니다. |
+| `db:create:trips` | 가져온 여행을 내 TREK 여행으로 새로 만듭니다. |
+| `db:read:trips` | 만든 여행의 날짜 목록을 읽고, 이미 가져온 여행이 아직 있는지 확인합니다. |
+| `db:write:places` | 일정의 장소를 여행에 추가합니다. |
+| `db:write:itinerary` | 장소를 날짜별 일정에 순서대로 배치합니다. |
+| `db:write:daynotes` | 장소 없이 메모만 있던 일정을 날짜 메모로 넣습니다. |
+| `db:write:reservations` | 항공편을 예약으로 넣습니다. |
+| `db:write:files` | 받은 사진을 여행 파일로 저장하고 장소에 붙입니다 (야놀자 주소가 사라져도 사진이 남도록). |
+| `db:read:categories` | 장소 분류(숙소·식당·관광지 등)의 id 를 찾습니다. |
+| `db:meta` | 만든 여행에 원래 NOL 여행 id 를 남겨 같은 여행을 두 번 가져오지 않게 합니다. |
+| `hook:user-data` | TREK 계정이 지워지면 이 플러그인이 저장한 그 사람의 가져오기 기록도 지웁니다. |
 
 ## Setup
 

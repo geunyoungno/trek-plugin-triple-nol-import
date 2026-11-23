@@ -4,18 +4,43 @@
   "version": "0.1.0",
   "apiVersion": 1,
   "author": "geunyoungno",
-  "description": "트리플에서 NOL(야놀자)로 넘어간 내 여행 계획을 TREK 으로 가져옵니다. 조회 전용이며 본인 계정의 여행만 다룹니다.",
+  "description": "트리플에서 NOL(야놀자)로 넘어간 내 여행 계획을 TREK 으로 가져옵니다. 야놀자에는 조회만 하며 본인 계정의 여행만 다룹니다.",
   "homepage": "https://github.com/geunyoungno/trek-plugin-triple-nol-import",
   "icon": "Import",
   "type": "page",
   "trek": ">=5.0.0 <6.0.0",
   "nativeModules": false,
-  "tags": ["import", "triple", "nol", "yanolja", "korea"],
+  "tags": [
+    "import",
+    "triple",
+    "nol",
+    "yanolja",
+    "korea"
+  ],
   "permissions": [
-    "http:outbound:tour.yanolja.com"
+    "http:outbound:tour.yanolja.com",
+    "http:outbound:multimedia.yanolja.com",
+    "http:outbound:media.triple.guide",
+    "http:outbound:yaimg.yanolja.com",
+    "http:outbound:image6.yanolja.com",
+    "db:own",
+    "db:create:trips",
+    "db:read:trips",
+    "db:write:places",
+    "db:write:itinerary",
+    "db:write:daynotes",
+    "db:write:reservations",
+    "db:write:files",
+    "db:read:categories",
+    "db:meta",
+    "hook:user-data"
   ],
   "egress": [
-    "tour.yanolja.com"
+    "tour.yanolja.com",
+    "multimedia.yanolja.com",
+    "media.triple.guide",
+    "yaimg.yanolja.com",
+    "image6.yanolja.com"
   ],
   "requiredAddons": [],
   "pluginDependencies": [],

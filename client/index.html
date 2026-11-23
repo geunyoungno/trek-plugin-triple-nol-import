@@ -5,37 +5,168 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>트리플·NOL 여행 가져오기</title>
   <!-- trek:ui -->
+  <style>
+    .row { display: flex; gap: 12px; align-items: flex-start; }
+    .row-main { flex: 1; min-width: 0; }
+    .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .skipped { margin: 8px 0 0; padding-left: 18px; }
+  </style>
 </head>
 <body>
   <div class="trek-glass trek-stack" style="margin: 16px">
     <div class="trek-title">트리플·NOL 여행 가져오기</div>
     <p class="trek-muted" id="status">쿠키 상태를 확인하는 중입니다.</p>
     <div class="trek-cluster">
-      <button class="trek-btn trek-btn--primary" id="load">내 여행 목록 불러오기</button>
+      <button class="trek-btn" id="load">내 여행 목록 불러오기</button>
+      <button class="trek-btn trek-btn--primary" id="import" hidden>선택한 여행 가져오기</button>
       <span class="trek-chip" id="count" hidden></span>
     </div>
     <div class="trek-stack" id="trips"></div>
-    <p class="trek-muted">지금은 목록 조회까지만 됩니다. TREK 으로 가져오는 기능은 다음 단계에서 추가합니다.</p>
+    <p class="trek-muted">
+      장소·일정 순서·메모·항공편·사진을 새 TREK 여행으로 만듭니다. 야놀자에는 조회만 합니다.
+      사진은 여행 파일로 붙고, 장소 대표 사진은 정해지지 않습니다.
+    </p>
   </div>
   <script>
-    // 디자인 키트가 위에 주입된다 (window.trek). 이 화면은 격리된 틀 안에서 돌아서
-    // 쿠키를 볼 수 없고, 서버 쪽 경로(/status, /trips)를 trek.invoke 로 부를 뿐이다.
+    // 디자인 키트가 위에 주입된다 (window.trek). 이 화면은 격리된 틀 안에서 돌아서 쿠키를 볼 수 없고,
+    // 서버 쪽 경로를 trek.invoke 로 부를 뿐이다. 가져오기는 서버가 나눠 실행하므로
+    // /import/start 뒤에 /import/step 을 끝날 때까지 되풀이해 부른다.
+    var STEP_PAUSE_MS = 300;
+    var BUSY_PAUSE_MS = 1000;
+    var STATUS_LABEL = { done: '가져옴', running: '진행 중', failed: '실패', creating: '시작 중' };
+
     var statusEl = document.getElementById('status');
     var countEl = document.getElementById('count');
     var tripsEl = document.getElementById('trips');
     var loadBtn = document.getElementById('load');
+    var importBtn = document.getElementById('import');
+    // 여행 id → 그 줄의 화면 요소들
+    var rows = {};
+    var working = false;
 
-    function row(trip) {
-      var el = document.createElement('div');
-      el.className = 'trek-card';
-      var title = document.createElement('div');
-      title.textContent = trip.title;
-      var dates = document.createElement('div');
-      dates.className = 'trek-muted';
-      dates.textContent = trip.localStartDate + ' ~ ' + trip.localEndDate + (trip.isMigrated ? ' · 트리플에서 이전' : '');
-      el.appendChild(title);
-      el.appendChild(dates);
-      return el;
+    function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function setBusy(on) {
+      working = on;
+      loadBtn.disabled = on;
+      importBtn.disabled = on;
+      Object.keys(rows).forEach(function (id) {
+        var r = rows[id];
+        if (r.check) r.check.disabled = on;
+        if (r.resume) r.resume.disabled = on;
+      });
+    }
+
+    function showSkipped(r, skipped) {
+      r.skipped.replaceChildren();
+      if (!skipped || !skipped.length) return;
+      var details = el('details');
+      details.appendChild(el('summary', 'trek-muted', '건너뛴 항목 ' + skipped.length + '개'));
+      var list = el('ul', 'skipped');
+      skipped.forEach(function (item) {
+        var where = item.day ? item.day + '일차 · ' : '';
+        list.appendChild(el('li', 'trek-muted', where + item.label + ' — ' + item.reason));
+      });
+      details.appendChild(list);
+      r.skipped.appendChild(details);
+    }
+
+    // 작업 상태에 맞춰 칩·버튼·진행 표시를 다시 그린다.
+    function showJob(r, job) {
+      r.job = job;
+      r.actions.replaceChildren();
+      r.check = null;
+      r.resume = null;
+      if (!job) {
+        r.check = el('input');
+        r.check.type = 'checkbox';
+        r.check.setAttribute('aria-label', r.trip.title + ' 가져오기');
+        r.actions.appendChild(r.check);
+        r.progress.textContent = '';
+        return;
+      }
+      r.actions.appendChild(el('span', 'trek-chip', STATUS_LABEL[job.status] || job.status));
+      if (job.status === 'done' && job.tripId != null) {
+        var open = el('button', 'trek-btn', 'TREK 에서 열기');
+        open.addEventListener('click', function () { trek.navigate('/trips/' + job.tripId); });
+        r.actions.appendChild(open);
+      }
+      if (job.status === 'running' || job.status === 'failed') {
+        r.resume = el('button', 'trek-btn', '이어 하기');
+        r.resume.addEventListener('click', function () { runExclusive(function () { return runSteps(r, job.id); }); });
+        r.actions.appendChild(r.resume);
+      }
+      r.progress.textContent = job.status === 'done'
+        ? '작업 ' + job.total + '개 완료'
+        : '작업 ' + job.done + ' / ' + job.total + (job.error ? ' · 오류: ' + job.error : '');
+    }
+
+    function row(trip, job) {
+      var card = el('div', 'trek-card');
+      var line = el('div', 'row');
+      var main = el('div', 'row-main');
+      main.appendChild(el('div', null, trip.title));
+      main.appendChild(el('div', 'trek-muted',
+        trip.localStartDate + ' ~ ' + trip.localEndDate + (trip.isMigrated ? ' · 트리플에서 이전' : '')));
+      var progress = el('div', 'trek-muted');
+      main.appendChild(progress);
+      var skipped = el('div');
+      main.appendChild(skipped);
+      var actions = el('div', 'row-actions');
+      line.appendChild(main);
+      line.appendChild(actions);
+      card.appendChild(line);
+      var r = { trip: trip, actions: actions, progress: progress, skipped: skipped, job: null, check: null, resume: null };
+      rows[trip.id] = r;
+      showJob(r, job);
+      return card;
+    }
+
+    // step 을 끝날 때까지 되풀이한다. 서버가 바쁘다고 하면 조금 쉬었다가 다시.
+    async function runSteps(r, jobId) {
+      for (;;) {
+        var res = await trek.invoke('/import/step', { method: 'POST', body: { jobId: jobId } });
+        if (!res.ok && res.code === 'busy') { await sleep(BUSY_PAUSE_MS); continue; }
+        if (!res.ok) { trek.notify('error', res.code === 'no_job' ? '가져오기 작업을 찾지 못했습니다.' : (res.message || res.code)); return; }
+        showJob(r, res.job);
+        if (res.job.status === 'done' || res.job.status === 'failed') {
+          showSkipped(r, res.skipped);
+          if (res.job.status === 'failed') trek.notify('error', r.trip.title + ': ' + res.job.error);
+          return;
+        }
+        await sleep(STEP_PAUSE_MS);
+      }
+    }
+
+    async function importOne(r) {
+      r.progress.textContent = '야놀자에서 일정을 받는 중…';
+      var res = await trek.invoke('/import/start', { method: 'POST', body: { trip: r.trip } });
+      if (!res.ok) {
+        if (res.job) showJob(r, res.job);
+        trek.notify('info', res.code === 'already_imported' ? r.trip.title + ' 은(는) 이미 가져왔습니다.' : (res.message || res.code));
+        return;
+      }
+      showJob(r, res.job);
+      await runSteps(r, res.job.id);
+    }
+
+    async function runExclusive(work) {
+      if (working) return;
+      setBusy(true);
+      try {
+        await work();
+      } catch (e) {
+        trek.notify('error', e.message);
+      } finally {
+        setBusy(false);
+      }
     }
 
     async function showStatus() {
@@ -51,23 +182,36 @@
       }
     }
 
-    loadBtn.addEventListener('click', async function () {
-      loadBtn.disabled = true;
-      tripsEl.replaceChildren();
-      try {
-        var data = await trek.invoke('/trips');
+    loadBtn.addEventListener('click', function () {
+      runExclusive(async function () {
+        tripsEl.replaceChildren();
+        rows = {};
+        var results = await Promise.all([trek.invoke('/trips'), trek.invoke('/imports')]);
+        var data = results[0];
+        var imports = results[1];
         if (!data.ok) throw new Error(data.message);
+        var jobs = {};
+        (imports.ok ? imports.jobs : []).forEach(function (job) { jobs[job.nolTripId] = job; });
         countEl.hidden = false;
         countEl.textContent = data.items.length + '개';
+        importBtn.hidden = !data.items.length;
         if (!data.items.length) {
           statusEl.textContent = '여행이 0개로 왔습니다. 로그인이 풀렸을 수 있으니 쿠키를 새로 넣어 주세요.';
         }
-        data.items.forEach(function (trip) { tripsEl.appendChild(row(trip)); });
-      } catch (e) {
-        trek.notify('error', e.message);
-      } finally {
-        loadBtn.disabled = false;
-      }
+        data.items.forEach(function (trip) { tripsEl.appendChild(row(trip, jobs[trip.id] || null)); });
+      });
+    });
+
+    importBtn.addEventListener('click', function () {
+      var picked = Object.keys(rows).map(function (id) { return rows[id]; })
+        .filter(function (r) { return r.check && r.check.checked; });
+      if (!picked.length) { trek.notify('info', '가져올 여행을 골라 주세요.'); return; }
+      runExclusive(async function () {
+        // 여행은 하나씩 순서대로 가져온다 (TREK 호출 제한을 나눠 쓰지 않으려고).
+        for (var i = 0; i < picked.length; i++) {
+          await importOne(picked[i]);
+        }
+      });
     });
 
     showStatus();
