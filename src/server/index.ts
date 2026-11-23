@@ -134,24 +134,33 @@ const cookieProblem = (cookie: string): PluginResponse | null => {
   return null;
 };
 
+/** 업로드·여행 id 길이 상한 (uuid 36자, 야놀자 여행 id 36자) */
+const ID_MAX = 64;
+
 /** 쿠키로 야놀자에서 바로 가져오기 { trip } 또는 올린 zip 에서 가져오기 { source: 'file', uploadId, tripId } */
 const StartBodySchema = z.union([
   z.object({ trip: TripSummarySchema }),
-  z.object({ source: z.literal('file'), uploadId: z.string().min(1), tripId: z.string().min(1) }),
+  z.object({ source: z.literal('file'), uploadId: z.string().min(1).max(ID_MAX), tripId: z.string().min(1).max(ID_MAX) }),
 ]);
 const ChunkBodySchema = z.object({
-  uploadId: z.string().min(1),
+  uploadId: z.string().min(1).max(ID_MAX),
   index: z.number().int(),
   total: z.number().int(),
   data: z.string(),
 });
-const FinishBodySchema = z.object({ uploadId: z.string().min(1) });
+const FinishBodySchema = z.object({ uploadId: z.string().min(1).max(ID_MAX) });
 
 /** 가져올 여행과, 그 사진을 어디서 얻는지 */
 interface TripSource {
   readonly trip: NolTrip;
   readonly photoSource: PhotoSource;
 }
+
+/** 시작이 오래 걸려 여행을 만들지 않았을 때, 어디서 시간이 걸렸는지 (안내 문구) */
+const SLOW_START_REASON = {
+  nol: '야놀자에서 일정을 받는 데 시간이 오래 걸려',
+  file: '여행을 준비하는 데 시간이 오래 걸려',
+} as const;
 const StepBodySchema = z.object({ jobId: z.string().min(1) });
 
 export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlugin> {
@@ -183,6 +192,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
     ctx: PluginContext,
     job: JobSummary,
     startedAt: number,
+    origin: keyof typeof SLOW_START_REASON,
     load: () => Promise<TripSource>,
   ): Promise<PluginResponse> => {
     const writer = writerFor(ctx);
@@ -194,7 +204,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         // 여기서 여행을 만들면 라우트가 끊겨 반쯤 만들어진 여행이 남을 수 있다. 만들지 않고 알린다.
         await dropJob(ctx, job.id);
         return softFail(ErrorCode.TooSlow, {
-          message: `${job.title}: 야놀자에서 일정을 받는 데 시간이 오래 걸려 여행을 만들지 않았습니다. 다시 시도해 주세요.`,
+          message: `${job.title}: ${SLOW_START_REASON[origin]} 여행을 만들지 않았습니다. 다시 시도해 주세요.`,
         });
       }
       created.tripId = await writer.createTrip(plan.trip, plan.days.length);
@@ -314,7 +324,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
                 const { uploadId } = body.data;
                 const claimed = await claimJob(ctx, userId, uploaded.trip.id, uploaded.trip.title ?? uploaded.trip.id, now());
                 if (!claimed.created) return softFail(ErrorCode.AlreadyImported, { job: claimed.job });
-                return await startImport(ctx, claimed.job, startedAt, async () => ({
+                return await startImport(ctx, claimed.job, startedAt, 'file', async () => ({
                   trip: uploaded.trip,
                   photoSource: uploaded.withPhotos ? { kind: 'upload', uploadId } : { kind: 'none' },
                 }));
@@ -325,7 +335,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
               if (problem) return problem;
               const claimed = await claimJob(ctx, userId, trip.id, trip.title, now());
               if (!claimed.created) return softFail(ErrorCode.AlreadyImported, { job: claimed.job });
-              return await startImport(ctx, claimed.job, startedAt, async () => {
+              return await startImport(ctx, claimed.job, startedAt, 'nol', async () => {
                 const client = await nolClient(ctx, cookie, deps.nolDelayMs ?? IMPORT_NOL_DELAY_MS);
                 return { trip: await client.getTrip(trip), photoSource: { kind: 'fetch' } };
               });

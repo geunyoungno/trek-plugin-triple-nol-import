@@ -251,6 +251,11 @@ export async function uploadedTrip(
   return row ? { trip: NolTripSchema.parse(JSON.parse(row.json)), withPhotos: row.with_photos > NO_CHANGE } : null;
 }
 
+/** 이 사용자의 업로드가 아직 있는지 (24시간이 지나 지워졌는지 가려내려고) */
+export async function uploadExists(ctx: PluginContext, userId: number, uploadId: string): Promise<boolean> {
+  return (await ownUpload(ctx, userId, uploadId)) !== null;
+}
+
 export async function uploadedPhoto(ctx: PluginContext, userId: number, uploadId: string, url: string): Promise<PhotoFile | null> {
   const [row] = z
     .array(PhotoRowSchema)

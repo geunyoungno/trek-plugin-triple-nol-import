@@ -2,7 +2,7 @@ import type { PluginContext } from 'trek-plugin-sdk';
 import type { SkippedItem } from '../trek/plan';
 import type { ImportOp } from './ops';
 import { fetchPhoto, PhotoSkipError, type PhotoFile } from './photo';
-import { uploadedPhoto } from './upload';
+import { uploadExists, uploadedPhoto } from './upload';
 import { acquireLease, loadJob, recordOp, releaseLease, type ImportJob, type JobSummary, type OpRecord } from './store';
 import { isRateLimitError, META_IMPORT_STATUS, RateLimitedError, type TrekWriter } from './writer';
 
@@ -57,17 +57,14 @@ interface OpResult {
 interface Deps {
   readonly writer: TrekWriter;
   readonly getPhoto: typeof fetchPhoto;
-  /** 올린 zip 에 든 사진 (없으면 null) */
-  readonly getUploadedPhoto: (uploadId: string, url: string) => Promise<PhotoFile | null>;
+  /** 올린 zip 에 든 사진. 없으면 PhotoSkipError (파일에 없음 / 업로드가 지워짐). */
+  readonly getUploadedPhoto: (uploadId: string, url: string) => Promise<PhotoFile>;
 }
 
 /** zip 에 매핑된 사진 파일이 빠져 있을 때 */
 const MISSING_IN_FILE = '파일에 없음';
-
-const requirePhoto = (photo: PhotoFile | null): PhotoFile => {
-  if (!photo) throw new PhotoSkipError(MISSING_IN_FILE);
-  return photo;
-};
+/** 올린 지 24시간이 지나 업로드가 통째로 지워졌을 때 */
+const UPLOAD_GONE = '올린 파일이 지워졌습니다 (올린 지 24시간이 지나면 지웁니다)';
 
 type OpOf<TKind extends ImportOp['kind']> = Extract<ImportOp, { kind: TKind }>;
 type Handlers = { readonly [TKind in ImportOp['kind']]: (op: OpOf<TKind>, state: RunState, deps: Deps) => Promise<OpResult> };
@@ -134,7 +131,7 @@ const HANDLERS: Handlers = {
   },
   photo: async (op, state, { writer, getPhoto, getUploadedPhoto }) => {
     try {
-      const file = op.uploadId ? requirePhoto(await getUploadedPhoto(op.uploadId, op.url)) : await getPhoto(op.url, state.cursor);
+      const file = op.uploadId ? await getUploadedPhoto(op.uploadId, op.url) : await getPhoto(op.url, state.cursor);
       const placeId = op.placeKey === null ? null : (state.placeIds[op.placeKey] ?? null);
       await writer.attachFile(tripIdOf(state), file, placeId, op.description);
       return {};
@@ -262,8 +259,11 @@ export async function runStep(
       error: job.error,
       ran: 0,
     };
-    const getUploadedPhoto = async (uploadId: string, url: string): Promise<PhotoFile | null> =>
-      uploadedPhoto(ctx, userId, uploadId, url);
+    const getUploadedPhoto = async (uploadId: string, url: string): Promise<PhotoFile> => {
+      const photo = await uploadedPhoto(ctx, userId, uploadId, url);
+      if (photo) return photo;
+      throw new PhotoSkipError((await uploadExists(ctx, userId, uploadId)) ? MISSING_IN_FILE : UPLOAD_GONE);
+    };
     return { kind: 'ran', job: summaryOf(await runOps(ctx, initial, { writer, getPhoto, getUploadedPhoto }, budget, startedAt)) };
   } finally {
     // 잠금 풀기가 실패해도 LEASE_MS 가 지나면 풀린다.
