@@ -1,0 +1,27 @@
+{
+  "name": "trek-plugin-triple-nol-import",
+  "version": "0.1.0",
+  "private": true,
+  "description": "트리플·NOL(야놀자)에 있는 내 여행 계획을 TREK 으로 가져오는 플러그인",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "pack": "npm run build && trek-plugin pack . --out plugin.zip",
+    "dev": "npm run build && trek-plugin dev",
+    "export": "npm run build && node dist/cli/export.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "trek-plugin-sdk": "^1.7.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0",
+    "zod": "^4.0.0"
+  }
+}

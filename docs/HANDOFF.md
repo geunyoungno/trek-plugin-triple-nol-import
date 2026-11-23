@@ -1,0 +1,236 @@
+# 작업 인계 문서
+
+이 저장소의 첫 작업은 Claude 앱 대화에서 진행했고, 이후 작업은 맥의 Claude Code 로 이어 간다.
+이 문서는 그 대화에서 알아낸 것과 남은 일을 옮겨 적은 것이다. 작업이 진행되면 이 문서를 고치고,
+다 끝난 항목은 지운다. 오래 남겨 둘 원칙과 구조는 `CLAUDE.md` 와 `README.md` 에 있다.
+
+작성일: 2026-11-23
+
+---
+
+## 1. 배경
+
+- 사용자는 개인 UGREEN NAS 에 TREK 5.1.4 를 Docker 로 올려 쓰고 있다. Tailscale 주소로 접속한다.
+- 여행 계획을 트리플 앱에 쌓아 왔는데, 트리플이 야놀자와 합쳐지며 앱이 닫혔고 데이터는 NOL
+  (`tour.yanolja.com`) 로 넘어갔다. 그 전에는 구글 트립스가 닫히는 것도 겪었다.
+- 그래서 여행 기록을 본인이 운영하는 TREK 으로 옮기려 한다. 같은 처지인 사람도 쓸 수 있게
+  저장소로 관리한다. 지금 계정에는 여행이 18개 있다 (2019년 다낭 ~ 2026년).
+- 야놀자에는 공식 내보내기가 없다. 로그인한 브라우저가 쓰는 내부 API 를 같은 방식으로 조회한다.
+
+## 2. 지금 상태
+
+| 항목 | 상태 |
+| --- | --- |
+| 저장소 첫 커밋 | **아직 안 됨.** 파일은 폴더에 있고 커밋·푸시가 남았다 (5장 1번) |
+| 타입 검사, 테스트 43개, 빌드, zip 포장 | 앱 쪽 작업 공간에서 통과. 이 맥에서는 아직 안 돌려 봄 |
+| 여행 목록 조회 | 실제 야놀자 서버에서 확인됨 (18개 전부) |
+| 1일차 일정 조회 | 실제 서버에서 확인됨 |
+| 2일차 이후 일정 조회 | 구현만 됨. **실제 서버 미확인** (5장 2번) |
+| 플러그인을 실제 TREK 에 설치 | 안 해 봄 (5장 3번) |
+| TREK 으로 가져오기 | 없음 (5장 4번) |
+
+이전 맥(M1)에서 받아 둔 `nol-export-data/` 는 1일차만 들어 있는 옛 형식이라 쓸모가 없다. 다시 받아야 한다.
+
+## 3. 야놀자(NOL) 쪽에서 알아낸 것
+
+전부 브라우저 개발자 도구로 관찰한 것이다. 문서가 없으니 바뀌면 다시 관찰해야 한다.
+
+### 3.1 인증
+
+- 로그인은 `yanolja_sid` 쿠키로 유지된다. 발급 후 약 3시간 뒤 만료된다.
+- 야놀자 앞단이 Cloudflare 다. 봇 확인을 통과했다는 표시가 `cf_clearance` 쿠키에 들어 있다.
+  그래서 쿠키 하나만 고르지 말고 **cookie 헤더 값 전체**를 쓴다.
+- Claude 앱의 내장 브라우저로는 로그인 화면의 봇 확인을 통과하지 못했다. 사용자가 평소 쓰는
+  Chrome 에서 직접 로그인하고 쿠키를 복사하는 방식만 통한다.
+- Node 의 `fetch` 로 보낸 요청은 Cloudflare 에 막히지 않았다 (맥에서 확인).
+  **NAS 에서 보내는 요청이 막히는지는 모른다.** IP 가 달라지므로 가능성이 있다.
+
+### 3.2 여행 목록
+
+- `POST https://tour.yanolja.com/nol-api/graphql`, operationName `GetUserGeneralTripList`
+- 변수 `{ page, size }`. **page 는 0 부터**다. size 는 브라우저가 10 을 쓴다.
+- 응답: `data.userTripList.items[]`, `totalCount`
+- 헤더 `nol-service: yanolja`, `x-service-origin: nol`, `x-user-type: nol-user`,
+  `nol_device_id: <쿠키의 같은 이름 값>`, `sec-fetch-site: same-origin` 등을 브라우저처럼 보낸다.
+- **함정:** 쿼리문을 줄여 쓰고 `sec-fetch-*` 헤더를 빼고 page 를 1 부터 넘겼을 때, 오류 없이
+  `totalCount: 0` 인 빈 목록이 왔다. 셋 중 무엇이 결정적이었는지는 가려내지 못했다.
+  지금 코드는 셋 다 브라우저와 같게 맞춘 상태이고 이 상태에서 동작한다. 줄이려면 하나씩 빼 보며 확인할 것.
+- 빈 목록은 "로그인 안 된 손님" 취급이다. 인증 오류(401/403)가 아니라 200 으로 온다.
+
+### 3.3 여행 상세
+
+- 일정 페이지는 Next.js 다. 데이터가 GraphQL 이 아니라 페이지 데이터로 온다.
+  - HTML: `GET /plan/trips/<여행ID>` 안의 `<script id="__NEXT_DATA__">` 에 `buildId` 와 `props.pageProps`
+  - 데이터 주소: `GET /plan/_next/data/<buildId>/trips/<여행ID>.json?tripId=<여행ID>` (헤더 `x-nextjs-data: 1`)
+- `buildId` 는 야놀자가 배포할 때마다 바뀐다. 그래서 처음 한 번 HTML 에서 얻고, 404 면 다시 얻는다.
+- `pageProps.__APOLLO_CACHE__` 가 본체다. Apollo 의 정규화 캐시라서 일정이 장소를
+  `{ "__ref": "Poi:<id>" }` 로 가리킨다. `src/nol/parse.ts` 가 이걸 풀어 준다.
+- **한 응답에 하루치만 들어 있다.** `pageProps.day` 가 1 이고, 캐시에는
+  `getGeneralTripPlansByTripIdAndDay({"day":1,"tripId":...})` 하나만 있다.
+  화면에서 Day 2 탭을 누르면 그때 GraphQL 로 따로 불러오는 것으로 보인다.
+
+### 3.4 2일차 이후 — 확인이 필요한 가정
+
+지금 코드는 데이터 주소에 `day=<n>` 을 붙이면 서버가 그 일차로 만들어 줄 것이라고 **가정**한다
+(`?day=2&tripId=...`). 근거는 `pageProps` 에 `day` 가 들어 있다는 것뿐이고, 실제로 통하는지는 모른다.
+
+통하지 않으면 `client.ts` 가 "2일차 일정이 응답에 없습니다 (서버가 1일차를 줌)" 오류를 낸다.
+그 경우 대안은 Day 2 탭이 부르는 GraphQL 쿼리를 그대로 쓰는 것이다.
+
+- 쿼리 이름은 캐시 열쇠로 보아 `getGeneralTripPlansByTripIdAndDay(tripId, day)` 이다.
+- 필요한 필드 선택(selection)은 캐시에 들어 있는 필드 이름으로 짐작할 수 있지만, `poi.source` 같은
+  부분이 통짜 JSON 값인지 하위 필드를 골라야 하는지는 쿼리문을 봐야 안다.
+- 사용자에게 부탁할 것: 일정 화면에서 Network 탭을 연 채 **Day 2 탭을 누르고**, 그때 나가는
+  `graphql` 요청의 Payload(쿼리문과 변수)와 Response 를 복사해 달라고 한다. 쿠키가 든 줄은 빼고.
+
+### 3.5 일정 항목의 종류
+
+`GeneralTripPlan.type` 이 세 가지 관찰됐다.
+
+| type | 내용 | 정리된 형식 |
+| --- | --- | --- |
+| `POI` | 야놀자 장소 사전의 장소. `poi` 가 `Poi:<id>` 를 가리킴 | `kind: 'place'`, `place.source: 'poi'` |
+| `EXTERNAL_LINK` | 숙소. `externalLink` 에 이름·좌표·링크가 직접 들어 있음 | `kind: 'place'`, `place.source: 'externalLink'` |
+| `FLIGHT` | 항공편. `flightSchedule` 이 `FlightSchedule:<id>` 를 가리킴 | `kind: 'flight'` |
+
+- 좌표: POI 는 GeoJSON 이라 `[경도, 위도]` 순서, EXTERNAL_LINK 는 `{ latitude, longitude }`.
+- 항공편에는 공항 IATA 코드와 현지 날짜·시각이 있고 **공항 좌표는 없다.**
+- 같은 장소가 하루에 여러 번 나온다 (숙소가 아침·저녁에 한 번씩). `place.nolId` 로 같은 장소를 알아본다.
+- 일정마다 `memo` 가 있다 ("체크인 14:00", "원피스, 난방 80.0 | 반바지 50.0").
+- `time` 은 본 예시가 전부 null 이었다.
+- **아직 못 본 것:** `customPoi` (직접 입력한 장소로 추정), `memoImages` 의 항목 모양, 메모만 있는 항목,
+  세 종류 밖의 type. 처음 보는 type 은 버리지 않고 `kind: 'unknown'` 으로 원본째 남기게 해 두었다.
+  전체를 다시 받은 뒤 `grep -l '"kind": "unknown"\|"customPoi": {' nol-export-data/trips/*` 로 찾아볼 것.
+
+## 4. TREK 플러그인 쪽에서 알아낸 것
+
+출처는 TREK 저장소의 `wiki/Plugin-Development.md`, `wiki/Plugin-Cookbook.md`, `wiki/Plugin-Permissions.md`
+와 `trek-plugin-sdk@1.7.0` 의 타입 정의다. 쓰기 전에 설치된 SDK 의 `node_modules/trek-plugin-sdk/dist/index.d.ts` 로 다시 확인할 것.
+
+### 4.1 일반
+
+- 플러그인은 TREK 본체와 분리된 자식 프로세스에서 돈다. 매니페스트에 적은 권한만 쓸 수 있다.
+- 매니페스트의 `trek` 범위는 설치·활성화 때 강제된다. 공식 생성 도구는 아직 `>=4.0.0 <5.0.0` 을 써 주지만,
+  대상 TREK 이 5.1.4 라서 `>=5.0.0 <6.0.0` 으로 적었다. **5.x 에서 플러그인 API 가 그대로인지는 설치해 봐야 안다.**
+- 바깥 접속은 평범한 `fetch` 다. `permissions` 의 `http:outbound:<host>` 와 `egress` 의 같은 host 가 둘 다 있어야 한다.
+- 쿠키는 `settings` 에 `scope: "user"`, `secret: true` 로 선언했다. 사용자가 **Settings → Plugins** 에서 넣고,
+  서버에서 `ctx.settings.get('nol_cookie')` 로 읽는다. 암호화 저장되고 화면(iframe)으로는 내려가지 않는다.
+- 설치는 **Admin → Plugins** 에서 zip 을 올린다. zip 에는 루트 파일과 `server/`, `client/` 만 들어간다
+  (`npm run pack`). `src/`, `test/`, `docs/` 는 자동으로 빠진다.
+
+### 4.2 가져오기에 쓸 기능
+
+| 호출 | 하는 일 | 필요한 권한 |
+| --- | --- | --- |
+| `ctx.trips.create({ title, start_date, end_date, description?, currency? })` | 실행한 사용자 소유의 새 여행. 날짜 범위만큼 날짜(day)가 자동으로 만들어진다 | `db:create:trips` |
+| `ctx.trips.getDays(tripId)` | 여행의 날짜 목록. 만들어진 day 의 id 를 얻는 데 쓴다 | `db:read:trips` |
+| `ctx.places.create(tripId, { name, lat, lng, ... })` | 장소 추가. `name` 만 필수이고 나머지는 열려 있다 | `db:write:places` |
+| `ctx.itinerary.assign(tripId, dayId, placeId, notes?)` | 장소를 날짜에 배치. `notes` 에 일정 메모를 넣을 수 있다 | `db:write:itinerary` |
+| `ctx.reservations.create(tripId, { type: 'flight', title, endpoints })` | 항공편 예약 | `db:write:reservations` |
+| `ctx.accommodations.create(tripId, { place_id, start_day_id, end_day_id, check_in? })` | 숙박 구간 | (문서에서 확인할 것) |
+| `ctx.meta.set('trip', tripId, key, value)` | 플러그인 전용 꼬리표 저장. 중복 가져오기 방지에 쓸 수 있다 | `db:meta` |
+
+확인된 세부 사항:
+
+- 장소에 넣을 수 있는 것으로 보이는 필드: `name`, `lat`, `lng`, `notes`, `description`, `image_url`, `website`, `phone`,
+  `opening_hours`, `category`. 정확한 이름과 `category`·`opening_hours` 의 모양은 TREK 의
+  `shared/src/place/place.schema.ts` 를 확인할 것. 틀린 필드는 조용히 무시될 수 있다.
+- 항공편의 `endpoints` 항목: `{ role: 'from' | 'to' | 'stop', name, code?, lat?, lng?, timezone?, local_date?, local_time?, sequence? }`.
+  **좌표가 없는 endpoint 는 검증은 통과하지만 저장 때 버려진다**고 스키마 주석에 적혀 있다.
+  야놀자 데이터에는 공항 좌표가 없으므로, 공항 좌표를 어디서 얻을지 정해야 한다 (6장).
+- 날짜를 따로 만드는 `ctx.days.create` 는 맨 뒤에만 붙는다. 여행을 날짜 범위로 만들면 필요 없다.
+- 쓰기 호출은 요청을 보낸 사용자의 권한으로 실행된다 (route 안에서만 된다).
+
+## 5. 할 일 (순서대로)
+
+### 1. 첫 커밋
+
+```bash
+npm install && npm run check
+git add -A
+git commit   # 형식은 CLAUDE.md 의 "커밋"
+git push -u origin main
+```
+
+푸시 전에 6장의 "샘플 응답의 공개 범위"를 사용자에게 확인받는다.
+
+### 2. 2일차 이후 조회 확인
+
+사용자가 Chrome 에서 쿠키를 복사한 뒤 직접 실행한다. Claude 가 쿠키를 받아 실행하지 않는다.
+
+```bash
+npm run build
+NOL_COOKIE="$(pbpaste)" NOL_LIMIT=1 node dist/cli/export.mjs
+```
+
+- 성공: `일정 10+8+7+5개` 처럼 일차별 개수가 찍힌다. 일차마다 내용이 다른지 파일을 열어 확인한다
+  (모든 일차가 1일차와 같은 내용이면 서버가 `day` 를 무시한 것인데, 지금 검사로는 못 잡는다 —
+  응답의 캐시 열쇠가 요청한 일차와 같은지만 본다).
+- 실패: 3.4 의 대안으로 간다.
+- 통하면 `NOL_LIMIT` 없이 전체를 받아 보관하고, 3.5 의 "아직 못 본 것"을 찾아본다.
+
+완료 기준: 다낭 여행 4일치가 화면(tour.yanolja.com)과 같은 내용으로 저장된다.
+
+### 3. 지금 플러그인을 TREK 에 올려 보기
+
+가져오기를 만들기 전에, 뼈대가 실제 TREK 5.1.4 에서 뜨는지부터 본다.
+
+```bash
+npm run pack   # plugin.zip
+```
+
+Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 넣고 목록이 뜨는지 확인한다.
+확인할 것: 매니페스트가 받아들여지는지, 쿠키 설정 칸이 뜨는지, NAS 에서 야놀자 조회가 Cloudflare 에 막히지 않는지.
+
+막히면(`blocked`) 플러그인이 직접 조회하는 방식은 NAS 에서 쓸 수 없다. 그때는 방향을 바꾼다:
+맥에서 내보내기 도구로 받은 JSON 파일을 플러그인 화면에 올려 가져오는 방식 (`NolTrip` 을 입력으로).
+변환 코드는 두 방식에서 같으므로 4번은 그대로 진행할 수 있다.
+
+### 4. 변환 만들기 — `src/trek/`
+
+`NolTrip` (정리된 형식, `src/nol/parse.ts`) → TREK 에 넣을 계획. 야놀자나 TREK 을 부르지 않는 순수 함수로 만들어
+샘플로 테스트한다.
+
+- 여행: 제목, 시작일·종료일. 설명에 "트리플/NOL 에서 가져옴" 과 지역을 적는다.
+- 장소: 같은 `nolId` 는 하나로 합친다. 이름은 한국어, 영어·현지어 이름은 설명에 덧붙인다.
+  좌표, 분류, 한 줄 소개, 이미지 주소, 숙소 링크, 영업시간.
+- 배치: 일차별 순서대로 `assign`. 일정의 `memo` 는 배치의 `notes` 로.
+- 항공편: 예약으로. 제목 "OZ7553 ICN → DAD", 출발·도착 endpoint.
+- 숙소: 장소로 넣고 배치한다. 숙박 구간(`accommodations`)까지 만들지는 6장에서 정한다.
+- 좌표 없는 장소, `customPoi`, `unknown` 은 건너뛰되 건너뛴 목록을 결과에 담아 화면에 보여 준다.
+
+### 5. 가져오기 경로와 화면
+
+- 매니페스트에 권한 추가: `db:create:trips`, `db:read:trips`, `db:write:places`, `db:write:itinerary`,
+  `db:write:reservations`, `db:meta`. 권한이 바뀌면 설치된 곳에서 다시 동의해야 한다.
+- `POST /import` (본문에 야놀자 여행 ID): 조회 → 변환 → TREK 에 쓰기. 결과로 만든 것과 건너뛴 것의 개수.
+- 중복 방지: 만든 여행에 `ctx.meta.set('trip', id, 'nol_trip_id', ...)` 를 남기고, 목록 화면에서
+  이미 가져온 여행을 표시한다. `ctx.trips.listMine()` 과 `ctx.meta.get` 으로 대조.
+- 화면: 목록에 체크박스, "가져오기" 버튼, 여행별 진행 표시. 한 번에 하나씩 순서대로 가져온다.
+- 중간에 실패하면 반쯤 만들어진 여행이 남는다. 실패 시 어디까지 됐는지 알려 주고, 지우는 것은 사용자가 TREK 에서 한다.
+
+### 6. 마무리
+
+- `docs/screenshot.png` (16:9), README 의 Screenshots·Permissions 갱신
+- 라이선스 결정
+- 태그와 릴리스 zip
+
+## 6. 사용자가 정할 것
+
+- **샘플 응답의 공개 범위.** `test/fixtures/` 의 세 파일은 사용자의 실제 여행 1일차다. 계정 ID, 예약 번호,
+  여행·일정 고유 ID 는 지웠지만 여행 날짜와 숙소 이름은 남아 있다. 저장소를 공개로 둘 거면 그대로 둘지,
+  날짜를 바꾼 가상 데이터로 바꿀지.
+- **라이선스.** README 에 "미정".
+- **항공편의 공항 좌표.** 야놀자 데이터에 없다. 주요 공항 좌표 표를 플러그인에 넣을지, 좌표 없이 제목과
+  시각만 남길지 (endpoint 는 버려진다), TREK 쪽에 공항 조회 기능이 있는지 찾아볼지.
+- **숙소 처리.** 장소로만 넣을지, 숙박 구간까지 만들지. 야놀자 데이터에는 체크인·체크아웃 날짜가 따로 없고
+  숙소가 일정에 나온 날만 알 수 있다.
+- **이미지.** 장소 이미지는 야놀자·트리플 서버의 주소다. 주소만 저장하면 나중에 깨질 수 있다.
+
+## 7. 지켜야 할 선
+
+- 야놀자에는 조회만 한다.
+- 쿠키는 사용자가 직접 다룬다. Claude 는 쿠키 값을 받아 요청을 보내거나, 봇 확인을 우회하려 하지 않는다.
+  내보내기 명령은 사용자가 실행하고 결과만 공유한다. 대화에 쿠키가 붙여 넣어지면 쓰지 말고, 작업 뒤
+  야놀자에서 로그아웃해 무효화하라고 알린다.
+- 실제 여행 데이터와 쿠키는 커밋하지 않는다.

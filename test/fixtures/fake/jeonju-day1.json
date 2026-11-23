@@ -1,0 +1,206 @@
+{
+  "pageProps": {
+    "tripId": "33333333-3333-7333-8333-333333333333",
+    "day": 1,
+    "regionId": "037aafe1-d72c-440f-8063-80f01efa5ab4",
+    "tripStage": "TRIP_STAGE_POST",
+    "isSharedPlan": false,
+    "__APOLLO_CACHE__": {
+      "GeneralTripGeotagStyle:037aafe1-d72c-440f-8063-80f01efa5ab4": {
+        "__typename": "GeneralTripGeotagStyle",
+        "countryCode": "KR",
+        "featuredNames": [
+          "전주",
+          "군산"
+        ],
+        "id": "037aafe1-d72c-440f-8063-80f01efa5ab4",
+        "names": {
+          "__typename": "GeneralTripGeotagStyleName",
+          "en": "Jeonju",
+          "ko": "전주",
+          "local": ""
+        },
+        "media": {
+          "__typename": "GeneralTripGeotagMedia",
+          "backgroundImage": {
+            "__typename": "GeneralTripMediaSource",
+            "sizes": {
+              "__typename": "GeneralTripMediaSize",
+              "small_square": {
+                "__typename": "GeneralTripMediaImgUrl",
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/2d57cf32-094a-46c9-8cfe-932f47321209.jpeg"
+              }
+            }
+          }
+        }
+      },
+      "GeneralTripGeotag:037aafe1-d72c-440f-8063-80f01efa5ab4": {
+        "__typename": "GeneralTripGeotag",
+        "id": "037aafe1-d72c-440f-8063-80f01efa5ab4",
+        "type": "triple-region"
+      },
+      "GeneralTrip:33333333-3333-7333-8333-333333333333": {
+        "__typename": "GeneralTrip",
+        "id": "33333333-3333-7333-8333-333333333333",
+        "title": "[전주·군산] 여행 일정 짜기",
+        "isMigrated": null,
+        "dateInterval": 183,
+        "localEndDate": "2032-05-24",
+        "localStartDate": "2032-05-22",
+        "deleted": false,
+        "geotagStyles": [
+          {
+            "__ref": "GeneralTripGeotagStyle:037aafe1-d72c-440f-8063-80f01efa5ab4"
+          }
+        ],
+        "geotags": [
+          {
+            "__ref": "GeneralTripGeotag:037aafe1-d72c-440f-8063-80f01efa5ab4"
+          }
+        ],
+        "timezone": "Asia/Seoul",
+        "userId": "0",
+        "companions": [
+          "0"
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"33333333-0000-7000-8000-000000000001\",\"tripId\":\"33333333-3333-7333-8333-333333333333\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "33333333-0000-7000-8000-000000000001",
+        "day": 1,
+        "type": "EXTERNAL_LINK",
+        "tripId": "33333333-3333-7333-8333-333333333333",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": {
+          "__typename": "ExternalLinkInfo",
+          "type": "HOTEL",
+          "title": "샘플 호텔 1",
+          "category": "숙소",
+          "link": "https://place-site.yanolja.com/places/00000001",
+          "point": {
+            "__typename": "Point",
+            "latitude": 35.99,
+            "longitude": 126.72
+          },
+          "thumbnailUrl": "https://example.com/hotel-1.jpg",
+          "isDomestic": true,
+          "propertyId": "00000001"
+        },
+        "hotelReservationId": "0000000000000000",
+        "tnaBookingId": null,
+        "compositeOrderId": "Y000000000000",
+        "memo": null,
+        "memoImages": [],
+        "order": 41,
+        "time": null,
+        "createdAt": "2032-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"33333333-0000-7000-8000-000000000002\",\"tripId\":\"33333333-3333-7333-8333-333333333333\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "33333333-0000-7000-8000-000000000002",
+        "day": 1,
+        "type": "EXTERNAL_LINK",
+        "tripId": "33333333-3333-7333-8333-333333333333",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": {
+          "__typename": "ExternalLinkInfo",
+          "type": "HOTEL",
+          "title": "샘플 호텔 2",
+          "category": "숙소",
+          "link": "https://place-site.yanolja.com/places/00000002",
+          "point": {
+            "__typename": "Point",
+            "latitude": 35.98,
+            "longitude": 126.72
+          },
+          "thumbnailUrl": "https://example.com/hotel-2.jpg",
+          "isDomestic": true,
+          "propertyId": "00000002"
+        },
+        "hotelReservationId": "0000000000000000",
+        "tnaBookingId": null,
+        "compositeOrderId": "Y000000000000",
+        "memo": null,
+        "memoImages": [],
+        "order": 42,
+        "time": null,
+        "createdAt": "2032-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"33333333-0000-7000-8000-000000000003\",\"tripId\":\"33333333-3333-7333-8333-333333333333\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "33333333-0000-7000-8000-000000000003",
+        "day": 1,
+        "type": "EXTERNAL_LINK",
+        "tripId": "33333333-3333-7333-8333-333333333333",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": {
+          "__typename": "ExternalLinkInfo",
+          "type": "HOTEL",
+          "title": "샘플 호텔 2",
+          "category": "숙소",
+          "link": "https://place-site.yanolja.com/places/00000002",
+          "point": {
+            "__typename": "Point",
+            "latitude": 35.98,
+            "longitude": 126.72
+          },
+          "thumbnailUrl": "https://example.com/hotel-2.jpg",
+          "isDomestic": true,
+          "propertyId": "00000002"
+        },
+        "hotelReservationId": "0000000000000000",
+        "tnaBookingId": null,
+        "compositeOrderId": "Y000000000000",
+        "memo": null,
+        "memoImages": [],
+        "order": 43,
+        "time": null,
+        "createdAt": "2032-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"33333333-3333-7333-8333-333333333333\"}": {
+        "__typename": "GeneralTripPlanListGroupByDay",
+        "day": 1,
+        "tripId": "33333333-3333-7333-8333-333333333333",
+        "plans": [
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"33333333-0000-7000-8000-000000000001\",\"tripId\":\"33333333-3333-7333-8333-333333333333\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"33333333-0000-7000-8000-000000000002\",\"tripId\":\"33333333-3333-7333-8333-333333333333\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"33333333-0000-7000-8000-000000000003\",\"tripId\":\"33333333-3333-7333-8333-333333333333\"}"
+          }
+        ]
+      },
+      "ROOT_QUERY": {
+        "__typename": "Query",
+        "getGeneralTripById({\"id\":\"33333333-3333-7333-8333-333333333333\"})": {
+          "__ref": "GeneralTrip:33333333-3333-7333-8333-333333333333"
+        },
+        "getGeneralTripPlansByTripIdAndDay({\"day\":1,\"tripId\":\"33333333-3333-7333-8333-333333333333\"})": {
+          "__typename": "GeneralTripPlanList",
+          "items": [
+            {
+              "__ref": "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"33333333-3333-7333-8333-333333333333\"}"
+            }
+          ]
+        },
+        "getTripEditPermission({\"tripId\":\"33333333-3333-7333-8333-333333333333\"})": {
+          "__typename": "TripEditPermission",
+          "editable": true,
+          "isTripOwner": true
+        }
+      },
+      "__metadata": {
+        "timestamp": 0
+      }
+    }
+  }
+}

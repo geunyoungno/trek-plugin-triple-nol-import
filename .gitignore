@@ -1,0 +1,15 @@
+node_modules/
+dist/
+# 빌드 결과물. `npm run build` 로 만든다.
+server/index.js
+plugin.zip
+.trek-dev/
+
+# 내 여행 데이터와 쿠키는 절대 올리지 않는다.
+nol-export-data/
+test/fixtures/real/
+*.cookie
+.env
+.env.*
+
+.DS_Store

@@ -1,0 +1,1340 @@
+{
+  "pageProps": {
+    "tripId": "11111111-1111-7111-8111-111111111111",
+    "day": 1,
+    "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+    "tripStage": "TRIP_STAGE_POST",
+    "isSharedPlan": false,
+    "__APOLLO_CACHE__": {
+      "GeneralTripGeotagStyle:22b60e7e-afc7-40e1-9237-8f31ed8a842d": {
+        "__typename": "GeneralTripGeotagStyle",
+        "countryCode": "VN",
+        "featuredNames": [
+          "다낭",
+          "호이안",
+          "후에"
+        ],
+        "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+        "names": {
+          "__typename": "GeneralTripGeotagStyleName",
+          "en": "Danang",
+          "ko": "다낭",
+          "local": ""
+        },
+        "media": {
+          "__typename": "GeneralTripGeotagMedia",
+          "backgroundImage": {
+            "__typename": "GeneralTripMediaSource",
+            "sizes": {
+              "__typename": "GeneralTripMediaSize",
+              "small_square": {
+                "__typename": "GeneralTripMediaImgUrl",
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/c29cfe93-89de-4c9c-a2b6-26607a69dec9.jpeg"
+              }
+            }
+          }
+        }
+      },
+      "GeneralTripGeotag:22b60e7e-afc7-40e1-9237-8f31ed8a842d": {
+        "__typename": "GeneralTripGeotag",
+        "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+        "type": "triple-region"
+      },
+      "GeneralTrip:11111111-1111-7111-8111-111111111111": {
+        "__typename": "GeneralTrip",
+        "id": "11111111-1111-7111-8111-111111111111",
+        "title": "다낭 여행",
+        "isMigrated": true,
+        "dateInterval": 2590,
+        "localEndDate": "2030-10-22",
+        "localStartDate": "2030-10-19",
+        "deleted": false,
+        "geotagStyles": [
+          {
+            "__ref": "GeneralTripGeotagStyle:22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+          }
+        ],
+        "geotags": [
+          {
+            "__ref": "GeneralTripGeotag:22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+          }
+        ],
+        "timezone": "Asia/Seoul",
+        "userId": "0",
+        "companions": [
+          "0"
+        ]
+      },
+      "FlightSchedule:11111111-0000-7000-8000-000000000001": {
+        "__typename": "FlightSchedule",
+        "id": "11111111-0000-7000-8000-000000000001",
+        "airline": {
+          "__typename": "Airline",
+          "nameKo": "아시아나항공",
+          "nameEn": "Asiana Airlines"
+        },
+        "orderId": null,
+        "departure": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "ICN",
+            "cityNameKo": "서울",
+            "cityNameEn": "Seoul",
+            "airportName": "인천국제공항(ICN)",
+            "nameKo": "인천국제공항",
+            "nameEn": "Incheon International Airport"
+          },
+          "schedule": "2030-10-19T11:30:00.000Z",
+          "scheduleDate": "2030-10-19",
+          "scheduleTime": "11:30",
+          "terminal": "1"
+        },
+        "arrival": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "DAD",
+            "cityNameKo": "다낭",
+            "cityNameEn": "Da Nang",
+            "airportName": "다낭 국제공항(DAD)",
+            "nameKo": "다낭 국제공항",
+            "nameEn": "Da Nang International Airport"
+          },
+          "schedule": "2030-10-19T14:15:00.000Z",
+          "scheduleDate": "2030-10-19",
+          "scheduleTime": "14:15",
+          "terminal": "2"
+        },
+        "flightName": "OZ1001",
+        "flightDuration": "PT4H45M"
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000002\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000002",
+        "day": 1,
+        "type": "FLIGHT",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": null,
+        "flightSchedule": {
+          "__ref": "FlightSchedule:11111111-0000-7000-8000-000000000001"
+        },
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 41,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:83146e5b-1138-4daa-9894-543ea18064bd": {
+        "__typename": "Poi",
+        "id": "83146e5b-1138-4daa-9894-543ea18064bd",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.2025372,
+              16.0569804
+            ]
+          },
+          "image": null,
+          "comment": "다낭 여행이 시작되는, 베트남 중부의 관문",
+          "names": {
+            "ko": "다낭 국제공항 ",
+            "en": "Da Nang International Airport",
+            "local": "Sân bay Quốc tế Đà Nẵng",
+            "primary": "다낭 국제공항 "
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1799,
+          "reviewsRating": 4
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000003\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000003",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:83146e5b-1138-4daa-9894-543ea18064bd"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 42,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000004\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000004",
+        "day": 1,
+        "type": "EXTERNAL_LINK",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": {
+          "__typename": "ExternalLinkInfo",
+          "type": "HOTEL",
+          "title": "샘플 호텔 1",
+          "category": "숙소",
+          "link": "https://place-site.yanolja.com/global/places/TDP-0000001",
+          "point": {
+            "__typename": "Point",
+            "latitude": 16.06,
+            "longitude": 108.22
+          },
+          "thumbnailUrl": "https://example.com/hotel-1.jpg",
+          "isDomestic": false,
+          "propertyId": "TDP-0000001"
+        },
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "체크인 14:00",
+        "memoImages": [],
+        "order": 43,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:fa8278c8-dc22-4580-bcc0-0b2bd38bf90c": {
+        "__typename": "Poi",
+        "id": "fa8278c8-dc22-4580-bcc0-0b2bd38bf90c",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.224269,
+              16.0682581
+            ]
+          },
+          "image": {
+            "cloudinaryId": "dfe01fdf-0a8d-4f29-a826-5805d30e8d88",
+            "id": "dfe01fdf-0a8d-4f29-a826-5805d30e8d88",
+            "type": "image",
+            "source": {},
+            "width": 6785,
+            "height": 4526,
+            "cloudinaryBucket": "triple-cms",
+            "metadata": {
+              "format": "jpg"
+            },
+            "sizes": {
+              "full": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_2048,w_2048/dfe01fdf-0a8d-4f29-a826-5805d30e8d88.jpg"
+              },
+              "large": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/dfe01fdf-0a8d-4f29-a826-5805d30e8d88.jpg"
+              },
+              "small_square": {
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/dfe01fdf-0a8d-4f29-a826-5805d30e8d88.jpg"
+              }
+            },
+            "sourceUrl": "© Shutterstock"
+          },
+          "comment": "아오자이 맞춤과 기념품 쇼핑을 할 수 있는 다낭 최대의 실내 재래시장",
+          "names": {
+            "en": "Han Market",
+            "local": "Chợ Hàn",
+            "primary": "한시장",
+            "ko": "한시장"
+          },
+          "readableSpecialHours": [
+            {
+              "enabled": true,
+              "startDate": "01-29",
+              "endDate": "01-29",
+              "businessHours": []
+            }
+          ],
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "06:00",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "06:00",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "06:00",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "06:00",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "06:00",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "06:00",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "06:00",
+              "to": "19:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 3896,
+          "reviewsRating": 3.9
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009",
+              "name": "다낭 시내"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009"
+            },
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "95556107-682f-4335-bdd6-43175ba34ef4",
+            "name": "쇼핑"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000005\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000005",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:fa8278c8-dc22-4580-bcc0-0b2bd38bf90c"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 1",
+        "memoImages": [],
+        "order": 44,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:cab7a4c6-2e93-4776-a716-d9cb57b6895c": {
+        "__typename": "Poi",
+        "id": "cab7a4c6-2e93-4776-a716-d9cb57b6895c",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.2232177,
+              16.0666822
+            ]
+          },
+          "image": {
+            "cloudinaryId": "5119317b-d67c-43c4-849d-9c32288ec7e9",
+            "id": "5119317b-d67c-43c4-849d-9c32288ec7e9",
+            "type": "image",
+            "source": {},
+            "width": 6955,
+            "height": 4637,
+            "cloudinaryBucket": "triple-cms",
+            "metadata": {
+              "format": "jpg"
+            },
+            "sizes": {
+              "full": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_2048,w_2048/5119317b-d67c-43c4-849d-9c32288ec7e9.jpg"
+              },
+              "large": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/5119317b-d67c-43c4-849d-9c32288ec7e9.jpg"
+              },
+              "small_square": {
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/5119317b-d67c-43c4-849d-9c32288ec7e9.jpg"
+              }
+            },
+            "sourceUrl": "© Shutterstock"
+          },
+          "comment": "분홍빛 외관과 고딕 양식의 첨탑이 돋보이는 다낭의 대표 랜드마크",
+          "names": {
+            "en": "Da Nang Cathedral",
+            "local": "Giáo Xứ Chính Tòa Đà Nẵng",
+            "primary": "다낭 대성당",
+            "ko": "다낭 대성당"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "08:00",
+              "to": "11:30"
+            },
+            {
+              "dayOfWeek": 1,
+              "from": "13:30",
+              "to": "16:30"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "08:00",
+              "to": "11:30"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "13:30",
+              "to": "16:30"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "08:00",
+              "to": "11:30"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "13:30",
+              "to": "16:30"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "08:00",
+              "to": "11:30"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "13:30",
+              "to": "16:30"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "08:00",
+              "to": "11:30"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "13:30",
+              "to": "16:30"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "08:00",
+              "to": "11:30"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "13:30",
+              "to": "16:30"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 3535,
+          "reviewsRating": 3.6
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009",
+              "name": "다낭 시내"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009"
+            },
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000006\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000006",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:cab7a4c6-2e93-4776-a716-d9cb57b6895c"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 45,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:c9216fea-80e2-459e-ba5c-c22bae756c94": {
+        "__typename": "Poi",
+        "id": "c9216fea-80e2-459e-ba5c-c22bae756c94",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.2276926,
+              16.0611042
+            ]
+          },
+          "image": {
+            "id": "image:nol-pois:01a1f69b-b4c8-74bb-b276-bac573186a96",
+            "type": "image",
+            "source": {},
+            "width": 4722,
+            "height": 3148,
+            "metadata": {
+              "format": "jpg"
+            },
+            "sourceUrl": "© Shutterstock",
+            "imageCode": "W4ueIBWRXLstbdJ3",
+            "imageGroup": "nol-pois",
+            "imageId": "01a1f69b-b4c8-74bb-b276-bac573186a96",
+            "sizes": {
+              "full": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/W4ueIBWRXLstbdJ3?type=resize&width=2048&height=2048"
+              },
+              "large": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/W4ueIBWRXLstbdJ3?type=resize&width=1024&height=1024"
+              },
+              "small_square": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/W4ueIBWRXLstbdJ3?type=cover&width=256&height=256"
+              }
+            }
+          },
+          "comment": "불을 내뿜는 퍼포먼스를 감상할 수 있는 랜드마크 다리",
+          "names": {
+            "ko": "용 다리",
+            "en": "Dragon Bridge Da Nang",
+            "local": "Cầu Rồng Đà Nẵng",
+            "primary": "용 다리"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1186,
+          "reviewsRating": 3.8
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000007\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000007",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:c9216fea-80e2-459e-ba5c-c22bae756c94"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 2",
+        "memoImages": [],
+        "order": 46,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:f46daf9c-e586-4c59-b56d-627f4c5edf18": {
+        "__typename": "Poi",
+        "id": "f46daf9c-e586-4c59-b56d-627f4c5edf18",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.2234324,
+              16.0686878
+            ]
+          },
+          "image": null,
+          "comment": "깔끔하고 쾌적한 인테리어와 편리한 픽, 드랍 서비스가 돋보이는 마사지 숍",
+          "names": {
+            "ko": "투란 스파 앤 네일",
+            "en": "Tourane Spa & Nails",
+            "local": "Tourane Spa & Nails",
+            "primary": "투란 스파 앤 네일"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "09:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "09:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "09:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "09:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "09:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "09:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "09:00",
+              "to": "22:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 129,
+          "reviewsRating": 4.2
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009",
+              "name": "다낭 시내"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009"
+            },
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "b7e3aaee-4a0e-40b2-8ffa-99b3ec3cdff5",
+            "name": "테마/체험"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000008\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000008",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:f46daf9c-e586-4c59-b56d-627f4c5edf18"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 3",
+        "memoImages": [],
+        "order": 47,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:fecd620c-0bab-468b-8909-ca9a3d525e02": {
+        "__typename": "Poi",
+        "id": "fecd620c-0bab-468b-8909-ca9a3d525e02",
+        "type": "restaurant",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.2232528,
+              16.0814063
+            ]
+          },
+          "image": null,
+          "comment": "반 쎄오와 스프링 롤로 유명한 로컬 푸드 전문 음식점",
+          "names": {
+            "ko": "마담 란",
+            "en": "Madame Lan Restaurant",
+            "local": "Madame Lan Restaurant",
+            "primary": "마담 란"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "06:30",
+              "to": "21:30"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "06:30",
+              "to": "21:30"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "06:30",
+              "to": "21:30"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "06:30",
+              "to": "21:30"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "06:30",
+              "to": "21:30"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "06:30",
+              "to": "21:30"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "06:30",
+              "to": "21:30"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1220,
+          "reviewsRating": 4.1
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009",
+              "name": "다낭 시내"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009"
+            },
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "280a5533-c9d0-48e8-8cad-b8c651a53d86",
+            "name": "음식점"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000009\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000009",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:fecd620c-0bab-468b-8909-ca9a3d525e02"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 48,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:cc2d113a-2b9f-46ac-9e65-f0614673462b": {
+        "__typename": "Poi",
+        "id": "cc2d113a-2b9f-46ac-9e65-f0614673462b",
+        "type": "restaurant",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "22b60e7e-afc7-40e1-9237-8f31ed8a842d",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              108.2183651,
+              16.0605814
+            ]
+          },
+          "image": {
+            "cloudinaryId": "784d80a2-22b4-4b83-bc4c-9e07469fa17f",
+            "id": "5c2a2d54-dce3-4565-bdc2-ba56fc672e19",
+            "type": "image",
+            "sizes": {
+              "full": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_2048,w_2048/784d80a2-22b4-4b83-bc4c-9e07469fa17f.jpeg"
+              },
+              "large": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/784d80a2-22b4-4b83-bc4c-9e07469fa17f.jpeg"
+              },
+              "small_square": {
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/784d80a2-22b4-4b83-bc4c-9e07469fa17f.jpeg"
+              }
+            },
+            "source": {},
+            "cloudinaryBucket": "triple-cms",
+            "sourceUrl": "shutterstock.com",
+            "title": "해산볶음밥",
+            "description": "각종 해산물과 채소를 넣어 볶은 밥"
+          },
+          "comment": "현지인들이 즐겨 찾는 깔끔한 퓨전 베트남식 레스토랑",
+          "names": {
+            "ko": "누엉 다 탄",
+            "en": "Nuong Da Thanh",
+            "local": "Nướng Đà Thành",
+            "primary": "누엉 다 탄"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "10:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "10:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "10:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "10:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "10:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "10:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "10:00",
+              "to": "23:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 3,
+          "reviewsRating": 4
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009",
+              "name": "다낭 시내"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "6d422525-7db1-4553-8e6e-26dae0aa8009"
+            },
+            {
+              "type": "triple-region",
+              "id": "22b60e7e-afc7-40e1-9237-8f31ed8a842d"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "80397537-a64f-4a1f-a55f-411a67f9f4ef"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c05df1e6-8e91-4620-9ea6-7ccd57dae087",
+              "code": "ISO-3166-2-VN-DN"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "6096fa84-becb-40ae-b8f2-079288204f11",
+              "code": "ISO-3166-1-VN"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "280a5533-c9d0-48e8-8cad-b8c651a53d86",
+            "name": "음식점"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000010\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000010",
+        "day": 1,
+        "type": "POI",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": {
+          "__ref": "Poi:cc2d113a-2b9f-46ac-9e65-f0614673462b"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 49,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000011\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "11111111-0000-7000-8000-000000000011",
+        "day": 1,
+        "type": "EXTERNAL_LINK",
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": {
+          "__typename": "ExternalLinkInfo",
+          "type": "HOTEL",
+          "title": "샘플 호텔 1",
+          "category": "숙소",
+          "link": "https://place-site.yanolja.com/global/places/TDP-0000001",
+          "point": {
+            "__typename": "Point",
+            "latitude": 16.06,
+            "longitude": 108.22
+          },
+          "thumbnailUrl": "https://example.com/hotel-1.jpg",
+          "isDomestic": false,
+          "propertyId": "TDP-0000001"
+        },
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 50,
+        "time": null,
+        "createdAt": "2030-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"11111111-1111-7111-8111-111111111111\"}": {
+        "__typename": "GeneralTripPlanListGroupByDay",
+        "day": 1,
+        "tripId": "11111111-1111-7111-8111-111111111111",
+        "plans": [
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000002\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000003\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000004\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000005\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000006\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000007\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000008\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000009\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000010\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"11111111-0000-7000-8000-000000000011\",\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+          }
+        ]
+      },
+      "ROOT_QUERY": {
+        "__typename": "Query",
+        "getGeneralTripById({\"id\":\"11111111-1111-7111-8111-111111111111\"})": {
+          "__ref": "GeneralTrip:11111111-1111-7111-8111-111111111111"
+        },
+        "getGeneralTripPlansByTripIdAndDay({\"day\":1,\"tripId\":\"11111111-1111-7111-8111-111111111111\"})": {
+          "__typename": "GeneralTripPlanList",
+          "items": [
+            {
+              "__ref": "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"11111111-1111-7111-8111-111111111111\"}"
+            }
+          ]
+        },
+        "getTripEditPermission({\"tripId\":\"11111111-1111-7111-8111-111111111111\"})": {
+          "__typename": "TripEditPermission",
+          "editable": true,
+          "isTripOwner": true
+        }
+      },
+      "__metadata": {
+        "timestamp": 0
+      }
+    }
+  }
+}

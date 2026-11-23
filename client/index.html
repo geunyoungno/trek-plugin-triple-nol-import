@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>트리플·NOL 여행 가져오기</title>
+  <!-- trek:ui -->
+</head>
+<body>
+  <div class="trek-glass trek-stack" style="margin: 16px">
+    <div class="trek-title">트리플·NOL 여행 가져오기</div>
+    <p class="trek-muted" id="status">쿠키 상태를 확인하는 중입니다.</p>
+    <div class="trek-cluster">
+      <button class="trek-btn trek-btn--primary" id="load">내 여행 목록 불러오기</button>
+      <span class="trek-chip" id="count" hidden></span>
+    </div>
+    <div class="trek-stack" id="trips"></div>
+    <p class="trek-muted">지금은 목록 조회까지만 됩니다. TREK 으로 가져오는 기능은 다음 단계에서 추가합니다.</p>
+  </div>
+  <script>
+    // 디자인 키트가 위에 주입된다 (window.trek). 이 화면은 격리된 틀 안에서 돌아서
+    // 쿠키를 볼 수 없고, 서버 쪽 경로(/status, /trips)를 trek.invoke 로 부를 뿐이다.
+    var statusEl = document.getElementById('status');
+    var countEl = document.getElementById('count');
+    var tripsEl = document.getElementById('trips');
+    var loadBtn = document.getElementById('load');
+
+    function row(trip) {
+      var el = document.createElement('div');
+      el.className = 'trek-card';
+      var title = document.createElement('div');
+      title.textContent = trip.title;
+      var dates = document.createElement('div');
+      dates.className = 'trek-muted';
+      dates.textContent = trip.localStartDate + ' ~ ' + trip.localEndDate + (trip.isMigrated ? ' · 트리플에서 이전' : '');
+      el.appendChild(title);
+      el.appendChild(dates);
+      return el;
+    }
+
+    async function showStatus() {
+      try {
+        var s = await trek.invoke('/status');
+        statusEl.textContent = !s.hasCookie
+          ? 'Settings → Plugins 에서 NOL 쿠키를 먼저 넣어 주세요.'
+          : !s.hasSession
+            ? '쿠키에 로그인 세션(yanolja_sid)이 없습니다. cookie 헤더 값 전체를 복사해 주세요.'
+            : '쿠키 ' + s.cookieNames.length + '개가 저장되어 있습니다.';
+      } catch (e) {
+        statusEl.textContent = '상태를 확인하지 못했습니다: ' + e.message;
+      }
+    }
+
+    loadBtn.addEventListener('click', async function () {
+      loadBtn.disabled = true;
+      tripsEl.replaceChildren();
+      try {
+        var data = await trek.invoke('/trips');
+        if (!data.ok) throw new Error(data.message);
+        countEl.hidden = false;
+        countEl.textContent = data.items.length + '개';
+        if (!data.items.length) {
+          statusEl.textContent = '여행이 0개로 왔습니다. 로그인이 풀렸을 수 있으니 쿠키를 새로 넣어 주세요.';
+        }
+        data.items.forEach(function (trip) { tripsEl.appendChild(row(trip)); });
+      } catch (e) {
+        trek.notify('error', e.message);
+      } finally {
+        loadBtn.disabled = false;
+      }
+    });
+
+    showStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+# trek-plugin-triple-nol-import
+
+> 트리플에서 NOL(야놀자)로 넘어간 내 여행 계획을, 직접 운영하는 [TREK](https://github.com/liketrek/TREK) 으로 가져오는 플러그인입니다.
+
+트리플 앱이 종료되면서 여행 계획이 NOL 로 옮겨졌습니다. 서비스가 닫힐 때마다 기록이 사라지는 일을
+겪지 않도록, 내 여행 기록을 내가 운영하는 서버로 옮겨 두려는 사람을 위한 도구입니다.
+
+**진행 상태: 개발 초기입니다.** 지금 되는 것과 아직 안 되는 것은 아래 [진행 상태](#진행-상태)를 보세요.
+
+## 원칙
+
+- **조회 전용.** 야놀자에는 조회 요청만 보냅니다. 생성·수정·삭제 요청은 코드에 없습니다.
+- **본인 데이터만.** 본인이 로그인한 계정의 여행만 읽습니다. TREK 사용자마다 자기 쿠키를 넣고 자기 여행만 가져옵니다.
+- **쿠키는 밖으로 나가지 않습니다.** 쿠키는 TREK 이 암호화해 보관하고, 접속하는 곳은 `tour.yanolja.com` 하나입니다.
+- **천천히.** 요청 사이에 간격을 두어 야놀자 서버에 부담을 주지 않습니다.
+- **비공식 연동입니다.** 야놀자가 제공하는 공식 내보내기가 아니라서, 야놀자 쪽 구조가 바뀌면 동작하지 않을 수 있습니다. 본인 책임으로 사용하세요.
+
+## 진행 상태
+
+| 기능 | 상태 |
+| --- | --- |
+| 여행 목록 조회 | 실제 서버에서 확인됨 |
+| 여행 1일차 일정 조회 | 실제 서버에서 확인됨 |
+| 2일차 이후 일정 조회 | 구현됨. 실제 서버에서는 아직 확인하지 못함 |
+| 터미널용 내보내기 도구 (JSON 저장) | 구현됨 |
+| TREK 플러그인: 쿠키 설정, 여행 목록 화면 | 구현됨. 실제 TREK 에는 아직 올려 보지 못함 |
+| TREK 으로 가져오기 (여행·날짜·장소·항공편 생성) | 아직 없음 |
+| 직접 입력한 장소(`customPoi`) 처리 | 아직 없음. 예시 데이터가 필요함 |
+
+## What it does
+
+NOL 에 있는 내 여행(트리플에서 넘어온 여행 포함)의 목록과 날짜별 일정을 읽어 옵니다.
+일정에는 장소(이름, 좌표, 분류, 메모), 숙소, 항공편이 들어 있습니다.
+
+TREK 없이 쓸 수 있는 터미널용 내보내기 도구도 들어 있습니다. 내 여행을 JSON 파일로 내려받아 보관할 수 있습니다.
+
+## Screenshots
+
+아직 없습니다. 가져오기 화면이 완성되면 `docs/screenshot.png` 로 추가합니다.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `http:outbound:tour.yanolja.com` | 내 여행 목록과 일정을 조회하기 위해 NOL 서버에 접속합니다. 다른 곳에는 접속하지 않습니다. |
+
+가져오기 기능을 추가할 때 여행·날짜·장소·예약을 만드는 권한이 더해집니다.
+
+## Setup
+
+### 1. 쿠키 얻기
+
+1. Chrome 에서 <https://tour.yanolja.com/plan/trips> 에 로그인합니다.
+2. 개발자 도구(`Cmd+Option+I`) → **Network** 탭 → **Fetch/XHR** 필터를 켜고 새로고침합니다.
+3. `graphql` 요청을 하나 고르고 **Headers** → **Request Headers** 의 `cookie` 값을 우클릭 → **Copy value**.
+
+쿠키 하나를 고르지 말고 `cookie` 헤더 값 전체를 복사합니다. 쿠키는 비밀번호와 같으니 다른 곳에 붙여 넣지 마세요.
+몇 시간 뒤 만료되며, 작업이 끝나면 야놀자에서 로그아웃해 무효화하는 것을 권합니다.
+
+### 2-A. 터미널에서 내보내기 (TREK 없이)
+
+Node 20 이상이 필요합니다.
+
+```bash
+npm install
+npm run build
+NOL_COOKIE="$(pbpaste)" node dist/cli/export.mjs
+```
+
+`pbpaste` 로 넘기면 쿠키가 터미널 기록에 남지 않습니다. 결과는 `nol-export-data/` 에 저장됩니다.
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `NOL_COOKIE` | (필수) cookie 헤더 값 전체 |
+| `NOL_LIMIT` | 받을 여행 수. `1` 이면 최신 여행 하나만 |
+| `NOL_OUT` | 저장 폴더. 기본값 `./nol-export-data` |
+| `NOL_DELAY` | 요청 사이 대기(ms). 기본값 `1000` |
+| `NOL_UA` | 쿠키를 복사한 브라우저의 User-Agent. Cloudflare 에 막힐 때만 |
+
+### 2-B. TREK 플러그인으로 설치
+
+```bash
+npm install
+npm run pack        # plugin.zip 이 만들어집니다
+```
+
+1. TREK 의 **Admin → Plugins** 에서 `plugin.zip` 을 올리고 켭니다.
+2. **Settings → Plugins** 에서 "NOL 쿠키" 에 1번에서 복사한 값을 넣습니다.
+3. 상단 메뉴의 "트리플·NOL 여행 가져오기" 에서 목록을 불러옵니다.
+
+TREK 5.x 가 필요합니다.
+
+## 개발
+
+```bash
+npm run check       # 타입 검사 + 테스트 + 빌드
+npm test
+```
+
+소스는 TypeScript 이고 `src/` 에 있습니다. TREK 은 `server/index.js` (CommonJS 파일 하나)를 불러오므로
+`npm run build` 가 그 파일을 만들어 냅니다. 빌드 결과물은 저장소에 올리지 않습니다.
+
+```
+src/nol/cookie.ts     쿠키 다듬기
+src/nol/client.ts     야놀자 조회 (목록, 날짜별 일정)
+src/nol/parse.ts      야놀자 응답을 "여행 → 날짜 → 일정" 으로 풀기
+src/server/index.ts   TREK 플러그인 진입점
+src/cli/export.ts     터미널용 내보내기 도구
+client/index.html     플러그인 화면
+test/fixtures/fake/   가짜 값으로 바꾼 샘플 응답 (실제 응답은 real/, 커밋하지 않음)
+```
+
+## License
+
+아직 정하지 않았습니다.

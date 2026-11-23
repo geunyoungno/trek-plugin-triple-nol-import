@@ -1,0 +1,1360 @@
+{
+  "pageProps": {
+    "tripId": "22222222-2222-7222-8222-222222222222",
+    "day": 1,
+    "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+    "tripStage": "TRIP_STAGE_POST",
+    "isSharedPlan": false,
+    "__APOLLO_CACHE__": {
+      "GeneralTripGeotagStyle:f0273c8c-d1b7-4714-9f41-c6477ecd07c7": {
+        "__typename": "GeneralTripGeotagStyle",
+        "countryCode": "TW",
+        "featuredNames": [
+          "타이베이",
+          "이란",
+          "타이중"
+        ],
+        "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+        "names": {
+          "__typename": "GeneralTripGeotagStyleName",
+          "en": "Taipei",
+          "ko": "타이베이",
+          "local": ""
+        },
+        "media": {
+          "__typename": "GeneralTripGeotagMedia",
+          "backgroundImage": {
+            "__typename": "GeneralTripMediaSource",
+            "sizes": {
+              "__typename": "GeneralTripMediaSize",
+              "small_square": {
+                "__typename": "GeneralTripMediaImgUrl",
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/2386ae2f-7c9c-4e56-a1c6-995541a97947.jpeg"
+              }
+            }
+          }
+        }
+      },
+      "GeneralTripGeotag:f0273c8c-d1b7-4714-9f41-c6477ecd07c7": {
+        "__typename": "GeneralTripGeotag",
+        "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+        "type": "triple-region"
+      },
+      "GeneralTrip:22222222-2222-7222-8222-222222222222": {
+        "__typename": "GeneralTrip",
+        "id": "22222222-2222-7222-8222-222222222222",
+        "title": "타이베이 여행",
+        "isMigrated": true,
+        "dateInterval": 308,
+        "localEndDate": "2031-01-20",
+        "localStartDate": "2031-01-17",
+        "deleted": false,
+        "geotagStyles": [
+          {
+            "__ref": "GeneralTripGeotagStyle:f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+          }
+        ],
+        "geotags": [
+          {
+            "__ref": "GeneralTripGeotag:f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+          }
+        ],
+        "timezone": "Asia/Seoul",
+        "userId": "0",
+        "companions": [
+          "0"
+        ]
+      },
+      "FlightSchedule:22222222-0000-7000-8000-000000000001": {
+        "__typename": "FlightSchedule",
+        "id": "22222222-0000-7000-8000-000000000001",
+        "airline": {
+          "__typename": "Airline",
+          "nameKo": "대한항공",
+          "nameEn": "Korean Air"
+        },
+        "orderId": null,
+        "departure": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "ICN",
+            "cityNameKo": "서울",
+            "cityNameEn": "Seoul",
+            "airportName": "인천국제공항(ICN)",
+            "nameKo": "인천국제공항",
+            "nameEn": "Incheon International Airport"
+          },
+          "schedule": "2031-01-17T09:00:00.000Z",
+          "scheduleDate": "2031-01-17",
+          "scheduleTime": "09:00",
+          "terminal": "2"
+        },
+        "arrival": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "TPE",
+            "cityNameKo": "타이베이",
+            "cityNameEn": "Taipei",
+            "airportName": "타이완 타오위안 국제공항(TPE)",
+            "nameKo": "타이완 타오위안 국제공항",
+            "nameEn": "Taiwan Taoyuan International Airport"
+          },
+          "schedule": "2031-01-17T11:00:00.000Z",
+          "scheduleDate": "2031-01-17",
+          "scheduleTime": "11:00",
+          "terminal": "1"
+        },
+        "flightName": "KE1001",
+        "flightDuration": "PT3H"
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000002\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000002",
+        "day": 1,
+        "type": "FLIGHT",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": null,
+        "flightSchedule": {
+          "__ref": "FlightSchedule:22222222-0000-7000-8000-000000000001"
+        },
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 41,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:7ea480df-8d14-489a-8997-be9684367af4": {
+        "__typename": "Poi",
+        "id": "7ea480df-8d14-489a-8997-be9684367af4",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "0ded63bc-cf3e-4d4f-8d3a-861c76a0cdc0",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              126.43323515344238,
+              37.46925393598751
+            ]
+          },
+          "image": null,
+          "comment": "세계로 뻗어나가는 허브 공항, 인천 국제공항 제2터미널",
+          "names": {
+            "ko": "인천 국제공항 제2여객터미널",
+            "primary": "인천 국제공항 제2여객터미널",
+            "en": "Incheon International Airport Terminal 2",
+            "local": "인천 국제공항 제2여객터미널"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": null
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 39,
+          "reviewsRating": 4.6
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "3d0d4e6f-c1ca-475d-abde-5e5b4a5bb694",
+              "name": "영종도"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "nol-aoi",
+              "id": "AB0039E9-BBBB-447E-B5C2-14BA851EACFB"
+            },
+            {
+              "type": "triple-area",
+              "id": "3d0d4e6f-c1ca-475d-abde-5e5b4a5bb694"
+            },
+            {
+              "type": "triple-region",
+              "id": "0ded63bc-cf3e-4d4f-8d3a-861c76a0cdc0"
+            },
+            {
+              "type": "triple-zone",
+              "id": "41658134-233f-4b30-adad-ea58ace7c71b"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "ac12c108-290e-4a1f-aca8-a9a229d36adb"
+            },
+            {
+              "type": "korea-emd",
+              "id": "28110147"
+            },
+            {
+              "type": "korea-sgg",
+              "id": "28110"
+            },
+            {
+              "type": "korea-sido",
+              "id": "28"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "8628da2e-2ae3-4298-a13d-b287af37293a",
+              "code": "ISO-3166-2-KR-28"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "bceedf60-eb56-476b-9f97-5be32b8f2d2a",
+              "code": "ISO-3166-1-KR"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000003\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000003",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:7ea480df-8d14-489a-8997-be9684367af4"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 42,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:896fce22-df75-4b18-a050-91ac8a7d7775": {
+        "__typename": "Poi",
+        "id": "896fce22-df75-4b18-a050-91ac8a7d7775",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.2311589,
+              25.0804902
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "ko": "타오위안 국제공항",
+            "en": "Taiwan Taoyuan International Airport",
+            "local": "臺灣桃園國際機場",
+            "primary": "타오위안 국제공항"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1325,
+          "reviewsRating": 4.3
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "f798ba46-9487-4d01-b8aa-c331bb3f4612",
+              "code": "ISO-3166-2-TW-TAO"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000004\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000004",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:896fce22-df75-4b18-a050-91ac8a7d7775"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 43,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:0fd64ae0-77ee-4fe6-9ad8-01398f560d87": {
+        "__typename": "Poi",
+        "id": "0fd64ae0-77ee-4fe6-9ad8-01398f560d87",
+        "type": "hotel",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.506988,
+              25.135014
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "en": "The Gaia Hotel Taipei",
+            "ko": "더 가이아 호텔 타이베이",
+            "local": "大地酒店",
+            "primary": "더 가이아 호텔 타이베이"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": null
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 38,
+          "reviewsRating": 4.2
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c6b04446-a485-45d9-ba76-eeb189ec4044",
+              "code": "ISO-3166-2-TW-TPE"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            },
+            {
+              "id": "9e520538-efa6-4f37-a926-05cb47af8aa3",
+              "type": "triple-city"
+            }
+          ]
+        },
+        "categories": null
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000005\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000005",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:0fd64ae0-77ee-4fe6-9ad8-01398f560d87"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 44,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:20c4de2b-fbdc-45ff-accc-938bb284265a": {
+        "__typename": "Poi",
+        "id": "20c4de2b-fbdc-45ff-accc-938bb284265a",
+        "type": "restaurant",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.5042464,
+              25.13622209999999
+            ]
+          },
+          "image": null,
+          "comment": "달걀 반죽을 바삭하게 튀겨내 토핑을 넣은 대만식 간식으로 인기인 맛집",
+          "names": {
+            "local": "北投炸彈蔥油餅",
+            "en": "Beitou Zhadan Chongyoubing",
+            "ko": "베이터우 짜단 총요우빙",
+            "primary": "베이터우 짜단 총요우빙"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "11:30",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "11:30",
+              "to": "19:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "11:30",
+              "to": "21:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "11:30",
+              "to": "21:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "11:30",
+              "to": "21:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "11:30",
+              "to": "21:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "11:30",
+              "to": "21:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 10,
+          "reviewsRating": 4.9
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-city",
+              "id": "9e520538-efa6-4f37-a926-05cb47af8aa3"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "617d0067-5ab5-4fec-b789-92dcf63d3ba8"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c6b04446-a485-45d9-ba76-eeb189ec4044",
+              "code": "ISO-3166-2-TW-TPE"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "280a5533-c9d0-48e8-8cad-b8c651a53d86",
+            "name": "음식점"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000006\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000006",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:20c4de2b-fbdc-45ff-accc-938bb284265a"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 45,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:63124b4c-5711-4ee9-8b3e-f9524b412f78": {
+        "__typename": "Poi",
+        "id": "63124b4c-5711-4ee9-8b3e-f9524b412f78",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.5107183,
+              25.1373401
+            ]
+          },
+          "image": {
+            "id": "image:nol-pois:01a1f3b4-ea6f-7df1-9175-21a5fac7bca6",
+            "type": "image",
+            "source": {},
+            "sourceUrl": "© Shutterstock",
+            "imageCode": "jWhdtlaaPy7fg5I1",
+            "imageGroup": "nol-pois",
+            "imageId": "01a1f3b4-ea6f-7df1-9175-21a5fac7bca6",
+            "sizes": {
+              "full": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/jWhdtlaaPy7fg5I1?type=resize&width=1000&height=750"
+              },
+              "large": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/jWhdtlaaPy7fg5I1?type=resize&width=1000&height=750"
+              },
+              "small_square": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/jWhdtlaaPy7fg5I1?type=cover&width=256&height=256"
+              }
+            },
+            "width": 1000,
+            "height": 750
+          },
+          "comment": "일년 내내 유황 연기로 가득한 신 베이터우의 수원지",
+          "names": {
+            "ko": "지열곡",
+            "en": "Beitou Thermal Valley",
+            "local": "地熱谷",
+            "primary": "지열곡"
+          },
+          "readableSpecialHours": [
+            {
+              "enabled": true,
+              "startDate": "01-27",
+              "endDate": "01-29",
+              "businessHours": []
+            }
+          ],
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 2,
+              "from": "09:00",
+              "to": "17:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "09:00",
+              "to": "17:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "09:00",
+              "to": "17:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "09:00",
+              "to": "17:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "09:00",
+              "to": "17:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "09:00",
+              "to": "17:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 231,
+          "reviewsRating": 4.1
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-city",
+              "id": "9e520538-efa6-4f37-a926-05cb47af8aa3"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "617d0067-5ab5-4fec-b789-92dcf63d3ba8"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c6b04446-a485-45d9-ba76-eeb189ec4044",
+              "code": "ISO-3166-2-TW-TPE"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000007\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000007",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:63124b4c-5711-4ee9-8b3e-f9524b412f78"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 46,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:3d36f630-2805-4718-a6ce-1e6a530a49ac": {
+        "__typename": "Poi",
+        "id": "3d36f630-2805-4718-a6ce-1e6a530a49ac",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.50715,
+              25.1365694
+            ]
+          },
+          "image": {
+            "cloudinaryId": "f1bc8d44-ffeb-43a0-909f-f90c92712ad6",
+            "id": "07e57a89-c280-4ff3-98f8-996555ef4c00",
+            "type": "image",
+            "sizes": {
+              "full": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_2048,w_2048/f1bc8d44-ffeb-43a0-909f-f90c92712ad6.jpeg"
+              },
+              "large": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/f1bc8d44-ffeb-43a0-909f-f90c92712ad6.jpeg"
+              },
+              "small_square": {
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/f1bc8d44-ffeb-43a0-909f-f90c92712ad6.jpeg"
+              }
+            },
+            "source": {},
+            "cloudinaryBucket": "triple-cms",
+            "sourceUrl": "shutterstock.com"
+          },
+          "comment": "일제 강점기 공중 목욕탕을 복원한 무료 박물관",
+          "names": {
+            "ko": "베이터우 온천 박물관",
+            "en": "Beitou Hot Spring Museum",
+            "local": "北投溫泉博物館",
+            "primary": "베이터우 온천 박물관"
+          },
+          "readableSpecialHours": [
+            {
+              "enabled": true,
+              "startDate": "01-01",
+              "endDate": "01-01",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "01-27",
+              "endDate": "01-31",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "02-28",
+              "endDate": "02-28",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "04-04",
+              "endDate": "04-05",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "05-01",
+              "endDate": "05-01",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "05-31",
+              "endDate": "05-31",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "10-06",
+              "endDate": "10-06",
+              "businessHours": []
+            },
+            {
+              "enabled": true,
+              "startDate": "10-10",
+              "endDate": "10-10",
+              "businessHours": []
+            }
+          ],
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 2,
+              "from": "10:00",
+              "to": "18:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "10:00",
+              "to": "18:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "10:00",
+              "to": "18:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "10:00",
+              "to": "18:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "10:00",
+              "to": "18:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "10:00",
+              "to": "18:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 101,
+          "reviewsRating": 4
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-city",
+              "id": "9e520538-efa6-4f37-a926-05cb47af8aa3"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "617d0067-5ab5-4fec-b789-92dcf63d3ba8"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c6b04446-a485-45d9-ba76-eeb189ec4044",
+              "code": "ISO-3166-2-TW-TPE"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000008\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000008",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:3d36f630-2805-4718-a6ce-1e6a530a49ac"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 47,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:25edd037-13d3-4711-a136-e186181b1421": {
+        "__typename": "Poi",
+        "id": "25edd037-13d3-4711-a136-e186181b1421",
+        "type": "restaurant",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.505752,
+              25.1358382
+            ]
+          },
+          "image": null,
+          "comment": "매콤한 비빔면과 굴 요리로 인기인 미슐랭 선정 프랜차이즈 맛집",
+          "names": {
+            "local": "雙月食品社 北投店",
+            "en": "Moon Moon Food Beitou",
+            "ko": "문 문 푸드 베이터우 점",
+            "primary": "문 문 푸드 베이터우 점"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 1,
+              "from": "17:00",
+              "to": "20:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "17:00",
+              "to": "20:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "17:00",
+              "to": "20:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "17:00",
+              "to": "20:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "17:00",
+              "to": "20:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "17:00",
+              "to": "20:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "11:00",
+              "to": "14:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "17:00",
+              "to": "20:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 11,
+          "reviewsRating": 4.7
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-city",
+              "id": "9e520538-efa6-4f37-a926-05cb47af8aa3"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "617d0067-5ab5-4fec-b789-92dcf63d3ba8"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c6b04446-a485-45d9-ba76-eeb189ec4044",
+              "code": "ISO-3166-2-TW-TPE"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "280a5533-c9d0-48e8-8cad-b8c651a53d86",
+            "name": "음식점"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000009\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000009",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:25edd037-13d3-4711-a136-e186181b1421"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 48,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000010\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000010",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:0fd64ae0-77ee-4fe6-9ad8-01398f560d87"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 49,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:377ee896-ff5d-4e89-a6b4-1bec412d9997": {
+        "__typename": "Poi",
+        "id": "377ee896-ff5d-4e89-a6b4-1bec412d9997",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              121.5242024,
+              25.0879869
+            ]
+          },
+          "image": null,
+          "comment": "다양한 먹거리를 맛볼 수 있는 현지 최대 규모의 야시장",
+          "names": {
+            "ko": "스린 야시장",
+            "en": "Shilin Night Market",
+            "local": "士林觀光夜市",
+            "primary": "스린 야시장"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "16:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "16:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "16:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "16:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "16:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "16:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "16:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 2320,
+          "reviewsRating": 3.8
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "e0a0a11a-b434-425c-bdb0-e259c22c80be",
+              "name": "스린"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "e0a0a11a-b434-425c-bdb0-e259c22c80be"
+            },
+            {
+              "type": "triple-region",
+              "id": "f0273c8c-d1b7-4714-9f41-c6477ecd07c7"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "617d0067-5ab5-4fec-b789-92dcf63d3ba8"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "c6b04446-a485-45d9-ba76-eeb189ec4044",
+              "code": "ISO-3166-2-TW-TPE"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "87f34b89-04a7-4715-8a55-39ed11ddf718",
+              "code": "ISO-3166-1-TW"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "95556107-682f-4335-bdd6-43175ba34ef4",
+            "name": "쇼핑"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000011\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000011",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:377ee896-ff5d-4e89-a6b4-1bec412d9997"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 50,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000012\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "22222222-0000-7000-8000-000000000012",
+        "day": 1,
+        "type": "POI",
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "poi": {
+          "__ref": "Poi:0fd64ae0-77ee-4fe6-9ad8-01398f560d87"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 51,
+        "time": null,
+        "createdAt": "2031-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"22222222-2222-7222-8222-222222222222\"}": {
+        "__typename": "GeneralTripPlanListGroupByDay",
+        "day": 1,
+        "tripId": "22222222-2222-7222-8222-222222222222",
+        "plans": [
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000002\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000003\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000004\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000005\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000006\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000007\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000008\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000009\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000010\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000011\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"22222222-0000-7000-8000-000000000012\",\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+          }
+        ]
+      },
+      "ROOT_QUERY": {
+        "__typename": "Query",
+        "getGeneralTripById({\"id\":\"22222222-2222-7222-8222-222222222222\"})": {
+          "__ref": "GeneralTrip:22222222-2222-7222-8222-222222222222"
+        },
+        "getGeneralTripPlansByTripIdAndDay({\"day\":1,\"tripId\":\"22222222-2222-7222-8222-222222222222\"})": {
+          "__typename": "GeneralTripPlanList",
+          "items": [
+            {
+              "__ref": "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"22222222-2222-7222-8222-222222222222\"}"
+            }
+          ]
+        },
+        "getTripEditPermission({\"tripId\":\"22222222-2222-7222-8222-222222222222\"})": {
+          "__typename": "TripEditPermission",
+          "editable": true,
+          "isTripOwner": true
+        }
+      },
+      "__metadata": {
+        "timestamp": 0
+      }
+    }
+  }
+}

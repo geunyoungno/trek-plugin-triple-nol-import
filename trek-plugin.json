@@ -1,0 +1,39 @@
+{
+  "id": "triple-nol-import",
+  "name": "트리플·NOL 여행 가져오기",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "author": "geunyoungno",
+  "description": "트리플에서 NOL(야놀자)로 넘어간 내 여행 계획을 TREK 으로 가져옵니다. 조회 전용이며 본인 계정의 여행만 다룹니다.",
+  "homepage": "https://github.com/geunyoungno/trek-plugin-triple-nol-import",
+  "icon": "Import",
+  "type": "page",
+  "trek": ">=5.0.0 <6.0.0",
+  "nativeModules": false,
+  "tags": ["import", "triple", "nol", "yanolja", "korea"],
+  "permissions": [
+    "http:outbound:tour.yanolja.com"
+  ],
+  "egress": [
+    "tour.yanolja.com"
+  ],
+  "requiredAddons": [],
+  "pluginDependencies": [],
+  "settings": [
+    {
+      "key": "nol_cookie",
+      "label": "NOL 쿠키",
+      "scope": "user",
+      "secret": true,
+      "input_type": "password",
+      "placeholder": "nol_platform=Web; yanolja_sid=...; cf_clearance=...",
+      "hint": "tour.yanolja.com 에 로그인한 브라우저의 cookie 헤더 값 전체. 암호화되어 저장되고 내 여행을 조회할 때만 쓰입니다. 몇 시간 뒤 만료되면 다시 넣어야 합니다."
+    },
+    {
+      "key": "nol_user_agent",
+      "label": "브라우저 User-Agent (선택)",
+      "scope": "user",
+      "hint": "쿠키를 복사한 브라우저의 User-Agent. 조회가 Cloudflare 에 막힐 때만 넣습니다."
+    }
+  ]
+}
