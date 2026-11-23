@@ -1,0 +1,100 @@
+import { z } from 'zod';
+import type { TrekFlightInput } from '../trek/flight';
+import type { TrekCategoryName, TrekPlaceInput } from '../trek/place';
+import type { TrekDayItem, TrekImportPlan } from '../trek/plan';
+
+// 가져오기 계획 → 순서 있는 작업 목록.
+// 작업마다 TREK 에 보낼 값을 품어서, 가져오기 작업(job)에는 이 목록만 저장하면 된다 (계획은 따로 두지 않는다).
+// 순서: 장소 전부 → 일차 오름차순으로 그날의 배치·날짜 메모 → 항공편 → 사진 → 완료 표시.
+// 배치는 장소 id 가 있어야 하므로 장소가 먼저고, 한 날 안의 순서가 곧 TREK 화면 순서다.
+
+export type ImportOp =
+  | { readonly kind: 'place'; readonly placeKey: string; readonly input: TrekPlaceInput; readonly category: TrekCategoryName }
+  | { readonly kind: 'assign'; readonly day: number; readonly placeKey: string; readonly notes: string | null }
+  | {
+      readonly kind: 'note';
+      readonly day: number;
+      readonly text: string;
+      readonly body: string | null;
+      readonly sortOrder: number;
+    }
+  | { readonly kind: 'flight'; readonly input: TrekFlightInput }
+  | { readonly kind: 'photo'; readonly url: string; readonly placeKey: string | null; readonly description: string | null }
+  | { readonly kind: 'finish' };
+
+const nullableText = z.string().nullable();
+
+const PlaceInputSchema = z.object({
+  name: z.string(),
+  description: nullableText,
+  lat: z.number(),
+  lng: z.number(),
+  website: nullableText,
+  opening_hours: nullableText,
+});
+
+const CategorySchema = z.enum(['Hotel', 'Restaurant', 'Attraction', 'Shopping', 'Activity', 'Bar/Cafe', 'Other']);
+
+const EndpointSchema = z.object({
+  role: z.enum(['from', 'to']),
+  name: z.string(),
+  code: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  timezone: z.string(),
+  local_date: nullableText,
+  local_time: nullableText,
+  sequence: z.number(),
+});
+
+const FlightInputSchema = z.object({
+  type: z.literal('flight'),
+  title: z.string(),
+  reservation_time: nullableText,
+  reservation_end_time: nullableText,
+  notes: nullableText,
+  metadata: z.object({
+    airline: z.string().optional(),
+    flight_number: z.string().optional(),
+    departure_airport: z.string().optional(),
+    arrival_airport: z.string().optional(),
+  }),
+  endpoints: z.array(EndpointSchema),
+});
+
+/** 저장해 둔 작업을 DB 에서 다시 읽을 때 검증한다. */
+export const ImportOpSchema: z.ZodType<ImportOp> = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('place'), placeKey: z.string(), input: PlaceInputSchema, category: CategorySchema }),
+  z.object({ kind: z.literal('assign'), day: z.number(), placeKey: z.string(), notes: nullableText }),
+  z.object({ kind: z.literal('note'), day: z.number(), text: z.string(), body: nullableText, sortOrder: z.number() }),
+  z.object({ kind: z.literal('flight'), input: FlightInputSchema }),
+  z.object({ kind: z.literal('photo'), url: z.string(), placeKey: nullableText, description: nullableText }),
+  z.object({ kind: z.literal('finish') }),
+]);
+
+const dayOp =
+  (day: number) =>
+  (item: TrekDayItem): ImportOp =>
+    item.kind === 'assign'
+      ? { kind: 'assign', day, placeKey: item.placeKey, notes: item.notes }
+      : { kind: 'note', day, text: item.text, body: item.body, sortOrder: item.sortOrder };
+
+export function toOperations(plan: TrekImportPlan): readonly ImportOp[] {
+  return [
+    ...plan.places.map((place): ImportOp => ({
+      kind: 'place',
+      placeKey: place.key,
+      input: place.input,
+      category: place.category,
+    })),
+    ...[...plan.days].sort((left, right) => left.day - right.day).flatMap((day) => day.items.map(dayOp(day.day))),
+    ...plan.flights.map((input: TrekFlightInput): ImportOp => ({ kind: 'flight', input })),
+    ...plan.photos.map((photo): ImportOp => ({
+      kind: 'photo',
+      url: photo.url,
+      placeKey: photo.placeKey,
+      description: photo.description,
+    })),
+    { kind: 'finish' },
+  ];
+}

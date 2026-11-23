@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { ImportOpSchema, toOperations, type ImportOp } from '../src/import/ops';
+import { plansOfDay, tripHeader, type NolTrip } from '../src/nol/parse';
+import { buildImportPlan } from '../src/trek/plan';
+
+// 가짜 샘플(test/fixtures/fake)의 1일차로 만든 계획을 작업 목록으로 펴 본다.
+const FIRST_DAY = 1;
+const ONE = 1;
+const DANANG_PLACES = 8;
+/** 숙소가 하루에 두 번 나와 배치가 장소보다 하나 많다 */
+const DANANG_ASSIGNS = 9;
+const DANANG_PHOTOS = 5;
+/** 후쿠오카는 장소마다 한 번씩 배치된다 */
+const FUKUOKA_PLACES = 3;
+const FUKUOKA_NOTES = 2;
+
+const tripFrom = (file: string): NolTrip => {
+  const pageProps = (JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'fake', file), 'utf8')) as {
+    pageProps: { tripId: string };
+  }).pageProps;
+  const { tripId } = pageProps;
+  return {
+    ...tripHeader(pageProps, tripId),
+    days: [{ day: FIRST_DAY, date: null, plans: plansOfDay(pageProps, tripId, FIRST_DAY) ?? [] }],
+  };
+};
+
+const opsOf = (file: string): readonly ImportOp[] => toOperations(buildImportPlan(tripFrom(file)));
+
+const countKinds = (ops: readonly ImportOp[]): Readonly<Record<string, number>> =>
+  ops.reduce<Record<string, number>>((counts, op) => ({ ...counts, [op.kind]: (counts[op.kind] ?? 0) + 1 }), {});
+
+describe('toOperations', () => {
+  test.each([
+    {
+      file: 'danang-day1.json',
+      counts: { place: DANANG_PLACES, assign: DANANG_ASSIGNS, flight: ONE, photo: DANANG_PHOTOS, finish: ONE },
+    },
+    {
+      file: 'fukuoka-day1.json',
+      counts: { place: FUKUOKA_PLACES, assign: FUKUOKA_PLACES, note: FUKUOKA_NOTES, flight: ONE, photo: ONE, finish: ONE },
+    },
+  ])('$file 의 작업 종류별 개수', ({ file, counts }) => {
+    expect(countKinds(opsOf(file))).toEqual(counts);
+  });
+
+  test('장소 → 하루 순서 → 항공편 → 사진 → finish 순서', () => {
+    expect(opsOf('fukuoka-day1.json').map((op) => op.kind)).toEqual([
+      'place',
+      'place',
+      'place',
+      'note',
+      'note',
+      'assign',
+      'assign',
+      'assign',
+      'flight',
+      'photo',
+      'finish',
+    ]);
+  });
+
+  test('장소 작업은 TREK 에 보낼 값과 분류를 품는다', () => {
+    expect(opsOf('danang-day1.json').find((op) => op.kind === 'place' && op.input.name === '한시장')).toMatchObject({
+      kind: 'place',
+      category: 'Shopping',
+      input: { name: '한시장' },
+    });
+  });
+
+  test.each(['danang-day1.json', 'fukuoka-day1.json', 'miyakojima-day1.json'])(
+    '%s 의 모든 작업이 JSON 왕복 뒤 ImportOpSchema 를 통과한다',
+    (file) => {
+      const ops = opsOf(file);
+      const restored = (JSON.parse(JSON.stringify(ops)) as unknown[]).map((op) => ImportOpSchema.parse(op));
+      expect(restored).toEqual(ops);
+    },
+  );
+});
