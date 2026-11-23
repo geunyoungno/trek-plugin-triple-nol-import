@@ -28,7 +28,7 @@
 | 2일차 이후 일정 조회 | 실제 서버에서 확인됨 (3.4) |
 | 전체 여행 받기 | 18개, 63일치 받음. 일정 종류 다섯 가지 모두 풀림 (3.5) |
 | 플러그인을 실제 TREK 에 설치 | 맥의 로컬 TREK 5.1.4 에서 설치·쿠키 저장·목록 18개 조회까지 됨. NAS 는 아직 (5장 2번) |
-| TREK 으로 가져오기 | 없음 (5장 3~4번) |
+| TREK 으로 가져오기 | 변환(계획 만들기)까지 됨. 실제 쓰기와 화면은 아직 (5장 3번) |
 
 이전 맥(M1)에서 받아 둔 `nol-export-data/` 는 1일차만 들어 있는 옛 형식이라 쓸모가 없다. 다시 받아야 한다.
 
@@ -127,7 +127,7 @@
 | `ctx.places.create(tripId, { name, lat, lng, ... })` | 장소 추가. `name` 만 필수이고 나머지는 열려 있다 | `db:write:places` |
 | `ctx.itinerary.assign(tripId, dayId, placeId, notes?)` | 장소를 날짜에 배치. `notes` 에 일정 메모를 넣을 수 있다 | `db:write:itinerary` |
 | `ctx.reservations.create(tripId, { type: 'flight', title, endpoints })` | 항공편 예약 | `db:write:reservations` |
-| `ctx.accommodations.create(tripId, { place_id, start_day_id, end_day_id, check_in? })` | 숙박 구간 | (문서에서 확인할 것) |
+| `ctx.accommodations.create(tripId, { place_id, start_day_id, end_day_id, check_in? })` | 숙박 구간 | `db:write:accommodations` |
 | `ctx.meta.set('trip', tripId, key, value)` | 플러그인 전용 꼬리표 저장. 중복 가져오기 방지에 쓸 수 있다 | `db:meta` |
 
 확인된 세부 사항:
@@ -140,6 +140,31 @@
   야놀자 데이터에는 공항 좌표가 없으므로, 공항 좌표를 어디서 얻을지 정해야 한다 (6장).
 - 날짜를 따로 만드는 `ctx.days.create` 는 맨 뒤에만 붙는다. 여행을 날짜 범위로 만들면 필요 없다.
 - 쓰기 호출은 요청을 보낸 사용자의 권한으로 실행된다 (route 안에서만 된다).
+
+### 4.3 TREK 소스(v5.1.4)로 확인한 쓰기 제약
+
+2026-11-23 `liketrek/TREK` v5.1.4 서버 코드를 읽어 확인했다. 파일 경로는 그 저장소 기준.
+
+- `trips.create`: 날짜 범위의 하루마다 day 를 만든다 (1~999일). 날짜 형식은 검사하지 않으니 `YYYY-MM-DD` 로.
+  title 200자, description 2000자. (`server/src/nest/trips/trips.service.ts`)
+- `places.create`: 정해진 필드만 저장하고 나머지는 조용히 버린다. 외부 id 필드는 없다 → `ctx.meta`.
+  `image_url` 은 https·`/uploads/`·base64(2048자 이하)만, `opening_hours` 는 월요일부터 7일 JSON 문자열,
+  시각은 `00:00`~`23:59`. (`places.service.ts`, `shared/src/place/place-hours.ts`)
+- 분류는 설치 때 넣는 기본 10개(Hotel, Restaurant, Attraction, Shopping, Transport, Activity, Bar/Cafe, Beach,
+  Nature, Other). id 는 설치마다 다를 수 있어 이름으로 찾는다. (`server/src/db/seeders/CategorySeeder.ts`)
+- `itinerary.assign`: 호출 순서가 곧 표시 순서다 (order_index 는 0 부터). 같은 장소를 여러 번 배치할 수 있다.
+- `daynotes.create`: `text` 가 제목(500자), `time` 이 **본문**(시각 아님), `sort_order` 는 장소 배치와 같은
+  정렬 공간이다 (실제 화면에서 섞여 보이는지는 아직 확인 못 함).
+- `reservations.create`: 좌표 없는 endpoint 는 조용히 버린다. 편명·항공사·공항 코드는 `metadata`,
+  출발 시각은 `reservation_time`(`YYYY-MM-DDTHH:mm`). 일차는 시각으로 자동 연결. 여행 멤버에게 예약 알림이 간다.
+- 공항 DB(`server/assets/airports.json`)는 플러그인이 쓸 수 없다. endpoint 없는 항공편은 서버 재시작 때
+  `metadata.departure_airport`·`arrival_airport` 로 채워진다. (`server/src/nest/airports/airports.service.ts`)
+- `accommodations.create`: 숙박 구간과 함께 호텔 예약과 첫날 배치까지 자동으로 만든다. 같은 숙소를 따로
+  배치하면 겹친다.
+- 사진: `files.create` 로 여행 파일 저장·장소 연결은 되지만, 그 파일을 대표 사진으로 지정하는 것
+  (`setImageFromFile`)은 앱 화면과 MCP(`set_place_image_from_file`)에만 있다.
+- 플러그인 라우트는 30초 안에 끝나야 하고, 응답한 뒤의 `ctx` 호출은 거부된다. `ctx` 호출은 순간 60회,
+  초당 20회, 동시 16개로 제한되고 넘으면 기다리지 않고 바로 거부된다.
 
 ## 5. 할 일 (순서대로)
 
@@ -178,31 +203,39 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 맥에서 내보내기 도구로 받은 JSON 파일을 플러그인 화면에 올려 가져오는 방식 (`NolTrip` 을 입력으로).
 변환 코드는 두 방식에서 같으므로 3번은 그대로 진행할 수 있다.
 
-### 3. 변환 만들기 — `src/trek/`
+### 3. 가져오기 경로와 화면
 
-`NolTrip` (정리된 형식, `src/nol/parse.ts`) → TREK 에 넣을 계획. 야놀자나 TREK 을 부르지 않는 순수 함수로 만들어
-샘플로 테스트한다.
+변환은 끝났다: `src/trek/plan.ts` 의 `buildImportPlan(NolTrip)` 이 TREK 에 넣을 계획(`TrekImportPlan`)을 만든다.
+야놀자·TREK 을 부르지 않는 순수 함수이고, 장소는 TREK id 대신 `key` 로 가리킨다.
+2026-11-23 실제 18개 여행: 장소 240, 배치 307, 날짜 메모 25, 항공편 12 (지점 24 모두 좌표 있음),
+사진 133, 숙박 구간 후보 18, 건너뜀 0. 여행 하나에 TREK 호출이 많게는 약 184번이다.
 
-- 여행: 제목, 시작일·종료일. 설명에 "트리플/NOL 에서 가져옴" 과 지역을 적는다.
-- 장소: 같은 `nolId` 는 하나로 합친다. 이름은 한국어, 영어·현지어 이름은 설명에 덧붙인다.
-  좌표, 분류, 한 줄 소개, 이미지 주소, 숙소 링크, 영업시간.
-- 배치: 일차별 순서대로 `assign`. 일정의 `memo` 는 배치의 `notes` 로.
-- 항공편: 예약으로. 제목 "OZ7553 ICN → DAD", 출발·도착 endpoint.
-- 숙소: 장소로 넣고 배치한다. 숙박 구간(`accommodations`)까지 만들지는 6장에서 정한다.
-- 메모만 있는 항목(`kind: 'memo'`)을 어디에 남길지는 6장에서 정한다.
-- 좌표 없는 장소와 `unknown` 은 건너뛰되 건너뛴 목록을 결과에 담아 화면에 보여 준다.
+남은 일 (TREK 소스 v5.1.4 로 확인한 제약은 4.3):
 
-### 4. 가져오기 경로와 화면
+- 매니페스트 권한: `db:create:trips`, `db:read:trips`, `db:write:places`, `db:write:itinerary`,
+  `db:write:daynotes`, `db:write:reservations`, `db:write:files`, `db:read:categories`, `db:meta`,
+  (숙박 구간을 만들면) `db:write:accommodations`. 권한이 바뀌면 설치된 곳에서 다시 동의해야 한다.
+- 사진 받기: 접속 허용에 `multimedia.yanolja.com`, `media.triple.guide`, `yaimg.yanolja.com`, `image6.yanolja.com`
+  추가 (`permissions` 와 `egress` 둘 다). 쿠키 없이 받는 공개 주소다. `Accept: image/jpeg` 로 받아 avif 를 피한다.
+  받은 사진은 `ctx.files.create(tripId, { name, content_base64, mimetype, place_id })` 로 여행 파일에 붙인다.
+- **나눠 실행한다.** 라우트 하나가 30초, `ctx` 호출이 초당 20회(순간 60회)로 제한되고 넘으면 바로 거부된다.
+  화면이 `POST /import/start`(야놀자 조회 → 계획 → 여행 생성, 계획과 진행 위치를 `db:own` 에 저장) 뒤
+  `POST /import/step` 을 끝날 때까지 되풀이한다. 한 번에 호출 100번 안쪽으로.
+- 실행 순서: 여행 → 날짜 목록(`getDays`) → 분류 목록(이름 → id) → 장소(key → id 를 `db:own` 에) →
+  일차별 배치·날짜 메모 (한 날 안에서는 **순서대로**, 병렬이면 순서가 섞인다) → 항공편 → 사진 → meta.
+- 숙박 구간: 로컬 TREK 에서 `accommodations.create` 를 먼저 시험한다. 이 호출은 호텔 예약과 첫날 배치를
+  자동으로 만들므로, 쓰려면 그 숙소의 첫날 배치를 계획에서 빼야 한다. 안 되면 장소로만 넣는다 (사용자 결정).
+- 중복 방지: 만든 여행에 `ctx.meta.set('trip', id, 'nol_trip_id', ...)`. 목록 화면에서 `trips.listMine()` +
+  `meta.get` 으로 이미 가져온 여행을 표시한다.
+- 화면: 목록에 체크박스, "가져오기" 버튼, 여행별 진행 표시, 건너뛴 항목 목록. 여행은 하나씩 순서대로.
+- 중간에 실패하면 반쯤 만들어진 여행이 남는다. 어디까지 됐는지 알려 주고, 지우는 것은 사용자가 TREK 에서 한다.
+- **대표 사진 (MCP 연동 시 켜지는 기능, 사용자 결정 2026-11-23).** 플러그인 `ctx` 로는 장소 대표 사진을
+  정할 수 없다. TREK 의 MCP 도구 `set_place_image_from_file`(첨부 사진을 복사해 대표 사진으로)만 된다.
+  플러그인 설정에서 MCP 연동을 켜면 가져온 장소의 첨부 사진을 대표 사진으로 지정하게 한다.
+  확인할 것: 플러그인이 자기 TREK 의 MCP 를 부를 수 있는지 (egress 로 자기 호스트, 루프백 차단 여부, 토큰 보관),
+  안 되면 Claude 같은 MCP 클라이언트로 한 번에 지정하는 방법을 README 에 안내한다.
 
-- 매니페스트에 권한 추가: `db:create:trips`, `db:read:trips`, `db:write:places`, `db:write:itinerary`,
-  `db:write:reservations`, `db:meta`. 권한이 바뀌면 설치된 곳에서 다시 동의해야 한다.
-- `POST /import` (본문에 야놀자 여행 ID): 조회 → 변환 → TREK 에 쓰기. 결과로 만든 것과 건너뛴 것의 개수.
-- 중복 방지: 만든 여행에 `ctx.meta.set('trip', id, 'nol_trip_id', ...)` 를 남기고, 목록 화면에서
-  이미 가져온 여행을 표시한다. `ctx.trips.listMine()` 과 `ctx.meta.get` 으로 대조.
-- 화면: 목록에 체크박스, "가져오기" 버튼, 여행별 진행 표시. 한 번에 하나씩 순서대로 가져온다.
-- 중간에 실패하면 반쯤 만들어진 여행이 남는다. 실패 시 어디까지 됐는지 알려 주고, 지우는 것은 사용자가 TREK 에서 한다.
-
-### 5. 마무리
+### 4. 마무리
 
 - `docs/screenshot.png` (16:9), README 의 Screenshots·Permissions 갱신
 - 라이선스 결정
@@ -210,14 +243,14 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 
 ## 6. 사용자가 정할 것
 
-- **메모만 있는 항목.** 전체에 25개. 그날의 배치 메모로 넣을지 (TREK 에 날짜 메모 기능이 있는지 확인 필요),
-  바로 앞 장소의 배치 `notes` 에 덧붙일지, 버릴지. 붙인 사진(5개)도 같은 문제다.
 - **라이선스.** README 에 "미정".
-- **항공편의 공항 좌표.** 야놀자 데이터에 없다. 주요 공항 좌표 표를 플러그인에 넣을지, 좌표 없이 제목과
-  시각만 남길지 (endpoint 는 버려진다), TREK 쪽에 공항 조회 기능이 있는지 찾아볼지.
-- **숙소 처리.** 장소로만 넣을지, 숙박 구간까지 만들지. 야놀자 데이터에는 체크인·체크아웃 날짜가 따로 없고
-  숙소가 일정에 나온 날만 알 수 있다.
-- **이미지.** 장소 이미지는 야놀자·트리플 서버의 주소다. 주소만 저장하면 나중에 깨질 수 있다.
+
+정한 것 (2026-11-23):
+
+- 메모만 있는 항목 → 날짜 메모(`daynotes`), 원래 순서 자리에 (`sort_order` 를 장소 사이 값으로).
+- 공항 좌표 → 데이터에 나온 공항 8곳 표(`src/trek/airports.json`) + 표에 없으면 metadata 의 IATA 로 TREK 재시작 때 채움.
+- 숙소 → 숙박 구간을 로컬 TREK 에서 시험해 보고, 안 되면 장소로만.
+- 사진 → 야놀자 주소를 대표 사진에 넣지 않는다. 받아서 여행 파일로 붙이고, 대표 사진은 MCP 연동 기능으로 (3번).
 
 ## 7. 지켜야 할 선
 
