@@ -9,6 +9,7 @@ import {
   loadJob,
   migrateJobs,
   recordOp,
+  releaseLease,
   startJob,
 } from '../src/import/store';
 import type { ImportOp } from '../src/import/ops';
@@ -72,12 +73,28 @@ describe('가져오기 작업 저장소', () => {
     ]);
   });
 
-  test('acquireLease 는 잠금이 살아 있으면 false, 지나면 true', async () => {
+  test('acquireLease 는 잠금이 살아 있으면 null, 지나면 새 잠금 값', async () => {
     const id = await started();
-    expect(await acquireLease(state.ctx, id, ME, NOW, LEASE_MS)).toBe(true);
-    expect(await acquireLease(state.ctx, id, ME, NOW + 1, LEASE_MS)).toBe(false);
-    expect(await acquireLease(state.ctx, id, ME, NOW + LEASE_MS + 1, LEASE_MS)).toBe(true);
-    expect(await acquireLease(state.ctx, id, OTHER, MUCH_LATER, LEASE_MS)).toBe(false);
+    expect(await acquireLease(state.ctx, id, ME, NOW, LEASE_MS)).toBe(NOW + LEASE_MS);
+    expect(await acquireLease(state.ctx, id, ME, NOW + 1, LEASE_MS)).toBeNull();
+    expect(await acquireLease(state.ctx, id, ME, NOW + LEASE_MS + 1, LEASE_MS)).toBe(NOW + LEASE_MS + 1 + LEASE_MS);
+    expect(await acquireLease(state.ctx, id, OTHER, MUCH_LATER, LEASE_MS)).toBeNull();
+  });
+
+  test('releaseLease 는 자기가 잡은 잠금만 푼다', async () => {
+    const id = await started();
+    const mine = await acquireLease(state.ctx, id, ME, NOW, LEASE_MS);
+    // 내 잠금이 지난 뒤 다른 step 이 새로 잡았다.
+    const theirs = await acquireLease(state.ctx, id, ME, NOW + LEASE_MS + 1, LEASE_MS);
+    expect(theirs).not.toBeNull();
+    await releaseLease(state.ctx, id, mine ?? 0);
+    expect(await acquireLease(state.ctx, id, ME, NOW + LEASE_MS + AFTER_FINISH, LEASE_MS)).toBeNull();
+  });
+
+  test('startJob 은 작업 줄이 없으면 (다른 시작이 지웠으면) 오류', async () => {
+    await expect(
+      startJob(state.ctx, 'missing', { tripId: TRIP_ID, ops: OPS, skipped: [], dayIds: {}, categoryIds: {}, now: NOW }),
+    ).rejects.toThrow();
   });
 
   test('recordOp 한 만큼 진행 위치와 장소 id 가 저장되고, 끝나면 작업 목록을 비운다', async () => {

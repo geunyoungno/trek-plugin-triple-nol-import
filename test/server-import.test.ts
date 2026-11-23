@@ -225,6 +225,22 @@ describe('가져오기 경로', () => {
     expect(flight.max).toBe(1);
   });
 
+  test('여행 확인이 일시적으로 실패하면 /imports 는 job 을 지우지 않고 그대로 보여 준다', async () => {
+    await build({
+      tweakCtx: (ctx) => ({
+        ...ctx,
+        trips: {
+          ...ctx.trips,
+          getById: async () => {
+            throw new Error('HOST_ERROR: database is locked');
+          },
+        },
+      }),
+    });
+    const started = await start();
+    expect((await state.route('/imports', 'GET')).body.jobs).toEqual([expect.objectContaining({ id: started.job?.id })]);
+  });
+
   test('없는 jobId 는 ok:false no_job', async () => {
     expect((await state.route('/import/step', 'POST', { jobId: 'missing' })).body).toMatchObject({
       ok: false,

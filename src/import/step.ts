@@ -231,7 +231,8 @@ export async function runStep(
   // 잠금을 먼저 잡고 나서 읽는다. 먼저 읽으면, 그사이 다른 step 이 나아간 뒤의 낡은 진행 위치로
   // 작업을 다시 하게 된다.
   const startedAt = budget.now();
-  if (!(await acquireLease(ctx, jobId, userId, startedAt, LEASE_MS))) {
+  const lease = await acquireLease(ctx, jobId, userId, startedAt, LEASE_MS);
+  if (lease === null) {
     return (await loadJob(ctx, jobId, userId)) ? { kind: 'busy' } : { kind: 'no_job' };
   }
   try {
@@ -253,6 +254,6 @@ export async function runStep(
     return { kind: 'ran', job: summaryOf(await runOps(ctx, initial, { writer, getPhoto }, budget, startedAt)) };
   } finally {
     // 잠금 풀기가 실패해도 LEASE_MS 가 지나면 풀린다.
-    await releaseLease(ctx, jobId).catch(() => undefined);
+    await releaseLease(ctx, jobId, lease).catch(() => undefined);
   }
 }

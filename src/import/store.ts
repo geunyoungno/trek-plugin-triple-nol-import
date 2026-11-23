@@ -159,7 +159,7 @@ export async function startJob(
     readonly now: number;
   },
 ): Promise<void> {
-  await ctx.db.exec(
+  const { changes } = await ctx.db.exec(
     `UPDATE import_jobs SET trip_id = ?, status = 'running', cursor = 0, total = ?, ops = ?, skipped = ?,
        day_ids = ?, category_ids = ?, error = NULL, updated_at = ? WHERE id = ?`,
     init.tripId,
@@ -171,6 +171,8 @@ export async function startJob(
     init.now,
     id,
   );
+  // 오래 멈춘 줄로 보고 다른 시작이 지웠다면 이 시작은 이어 갈 작업이 없다.
+  if (changes === NO_CHANGE) throw new Error('가져오기 작업이 사라졌습니다. 다시 시도해 주세요.');
 }
 
 /** start 가 여행을 만들다 멈춘 채 오래된 'creating' 줄을 지운다 (화면을 다시 열었을 때 정리용). */
@@ -217,26 +219,28 @@ export async function listJobs(ctx: PluginContext, userId: number): Promise<read
   return z.array(SummaryRowSchema).parse(rows).map(toSummary);
 }
 
-/** 잠금이 없거나 지났을 때만 잡는다. 잡았으면 true. */
+/** 잠금이 없거나 지났을 때만 잡는다. 잡았으면 그 잠금 값(풀 때 쓴다), 못 잡았으면 null. */
 export async function acquireLease(
   ctx: PluginContext,
   id: string,
   userId: number,
   now: number,
   leaseMs: number,
-): Promise<boolean> {
+): Promise<number | null> {
+  const leaseUntil = now + leaseMs;
   const { changes } = await ctx.db.exec(
     'UPDATE import_jobs SET lease_until = ? WHERE id = ? AND user_id = ? AND (lease_until IS NULL OR lease_until < ?)',
-    now + leaseMs,
+    leaseUntil,
     id,
     userId,
     now,
   );
-  return changes > NO_CHANGE;
+  return changes > NO_CHANGE ? leaseUntil : null;
 }
 
-export async function releaseLease(ctx: PluginContext, id: string): Promise<void> {
-  await ctx.db.exec('UPDATE import_jobs SET lease_until = NULL WHERE id = ?', id);
+/** 자기가 잡은 잠금일 때만 푼다. 내 잠금이 지나 다른 step 이 새로 잡았으면 그대로 둔다. */
+export async function releaseLease(ctx: PluginContext, id: string, leaseUntil: number): Promise<void> {
+  await ctx.db.exec('UPDATE import_jobs SET lease_until = NULL WHERE id = ? AND lease_until = ?', id, leaseUntil);
 }
 
 export interface OpRecord {

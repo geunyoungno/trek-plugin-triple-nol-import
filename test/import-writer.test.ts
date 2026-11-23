@@ -18,6 +18,8 @@ const LNG = 2;
 const FIRST_DAY_ID = 20;
 const SECOND_DAY_ID = 21;
 const SECOND_DAY = 2;
+/** 진행 저장(db)도 같은 호출 제한을 받으므로, 쓰기 하나 + 저장 하나가 초당 20회를 넘지 않게 */
+const MIN_DEFAULT_GAP_MS = 100;
 const RATE_LIMIT_MESSAGE = 'HOST_ERROR: rate limit exceeded — slow down ctx.* calls';
 
 interface TripFixture {
@@ -112,6 +114,29 @@ describe('trekWriterFrom', () => {
     expect(trips[TRIP]?.accommodations).toEqual([
       expect.objectContaining({ place_id: PLACE, start_day_id: FIRST_DAY_ID, end_day_id: SECOND_DAY_ID }),
     ]);
+  });
+
+  test('tripExists 는 일시적인 오류를 "여행 없음" 으로 보지 않고 그대로 던진다', async () => {
+    const { ctx } = hostWith({ members: [USER], data: { id: TRIP } });
+    const flaky: PluginContext = {
+      ...ctx,
+      trips: {
+        ...ctx.trips,
+        getById: async () => {
+          throw new Error('HOST_ERROR: database is locked');
+        },
+      },
+    };
+    await expect(trekWriterFrom(flaky, { minGapMs: 0 }).tripExists(TRIP)).rejects.toThrow('database is locked');
+  });
+
+  test('기본 호출 간격은 초당 10회 아래로 둔다 (쓰기 + 진행 저장이 함께 초당 20회 제한 안에)', async () => {
+    const { ctx } = hostWith({ members: [USER] });
+    const writer = trekWriterFrom(ctx);
+    const startedAt = Date.now();
+    await writer.createNote(TRIP, DAY, { text: '하나', body: null, sortOrder: 0 });
+    await writer.createNote(TRIP, DAY, { text: '둘', body: null, sortOrder: 1 });
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(MIN_DEFAULT_GAP_MS);
   });
 
   test('tripExists 는 접근할 수 없는 여행이면 false', async () => {

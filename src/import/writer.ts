@@ -39,8 +39,13 @@ export class RateLimitedError extends Error {
 export const META_NOL_TRIP_ID = 'nol_trip_id';
 export const META_IMPORT_STATUS = 'nol_import_status';
 
-/** 초당 20회 제한 아래로 */
-const DEFAULT_MIN_GAP_MS = 60;
+/**
+ * 초당 20회 제한 아래로. 작업 하나가 TREK 쓰기 1번 + 진행 저장(db) 1번이고 db 도 같은 제한을 받으므로
+ * 쓰기 사이를 100ms 로 둬 둘을 합쳐도 초당 20회를 넘지 않게 한다.
+ */
+const DEFAULT_MIN_GAP_MS = 100;
+/** 지워졌거나 접근할 수 없는 여행에 대해 TREK 이 주는 오류 코드 (server host/rpc-host.ts) */
+const FORBIDDEN_CODE = 'RESOURCE_FORBIDDEN';
 const RATE_LIMIT_TEXT = 'rate limit exceeded';
 const FIRST_DAY_NUMBER = 1;
 
@@ -95,9 +100,10 @@ export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: n
       try {
         return (await call(() => ctx.trips.getById(tripId))) !== null;
       } catch (error) {
-        // 지워졌거나 접근할 수 없는 여행은 "없음" 이다. 호출 제한만은 그대로 알린다.
-        if (error instanceof RateLimitedError) throw error;
-        return false;
+        // 지워졌거나 접근할 수 없는 여행만 "없음" 이다. 일시적인 오류까지 없음으로 보면
+        // 가져오기 기록이 지워져 같은 여행을 두 번 가져오게 된다.
+        if (error instanceof Error && error.message.includes(FORBIDDEN_CODE)) return false;
+        throw error;
       }
     },
 

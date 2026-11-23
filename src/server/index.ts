@@ -246,7 +246,9 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
               // TREK 은 동시 호출 수를 제한하므로 하나씩 확인한다.
               const kept = await jobs.reduce<Promise<readonly JobSummary[]>>(async (previous, job) => {
                 const list = await previous;
-                if (job.tripId === null || (await writer.tripExists(job.tripId))) return [...list, job];
+                // 확인이 실패하면(일시 오류·호출 제한) 지우지 않고 남긴다. 다음에 다시 확인한다.
+                const exists = job.tripId === null || (await writer.tripExists(job.tripId).catch(() => true));
+                if (exists) return [...list, job];
                 await dropJob(ctx, job.id);
                 return list;
               }, Promise.resolve([]));
