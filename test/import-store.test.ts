@@ -30,7 +30,7 @@ const AFTER_FINISH = 2;
 const MUCH_LATER = NOW + LEASE_MS + LEASE_MS + AFTER_FINISH;
 
 const OPS: readonly ImportOp[] = [
-  { kind: 'place', placeKey: 'poi:a', category: 'Other', input: { name: 'A', description: null, lat: 1, lng: 1, website: null, opening_hours: null } },
+  { kind: 'place', placeKey: 'poi:a', category: 'Other', tagIds: [], input: { name: 'A', description: null, lat: 1, lng: 1, website: null, opening_hours: null } },
   { kind: 'finish' },
 ];
 

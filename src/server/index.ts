@@ -160,7 +160,6 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
     try {
       const client = await nolClient(ctx, cookie, deps.nolDelayMs ?? IMPORT_NOL_DELAY_MS);
       const plan = buildImportPlan(await client.getTrip(trip));
-      const ops = toOperations(plan);
       if (now() - startedAt > START_DEADLINE_MS) {
         // 여기서 여행을 만들면 라우트가 끊겨 반쯤 만들어진 여행이 남을 수 있다. 만들지 않고 알린다.
         await dropJob(ctx, job.id);
@@ -172,6 +171,8 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
       const tripId = created.tripId;
       const dayIds = await writer.dayIds(tripId);
       const categoryIds = await writer.categoryIds();
+      const tagIds = await writer.tagIds(plan.places.flatMap((place) => place.tags));
+      const ops = toOperations(plan, tagIds);
       await startJob(ctx, job.id, { tripId, ops, skipped: plan.skipped, dayIds, categoryIds, now: now() });
       await writer.setMeta(tripId, META_NOL_TRIP_ID, plan.nolTripId);
       await writer.setMeta(tripId, META_IMPORT_STATUS, 'in_progress');

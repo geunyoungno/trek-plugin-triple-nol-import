@@ -90,7 +90,7 @@ const HANDLERS: Handlers = {
   place: async (op, state, { writer }) => ({
     placeId: {
       key: op.placeKey,
-      id: await writer.createPlace(tripIdOf(state), op.input, state.job.categoryIds[op.category] ?? null),
+      id: await writer.createPlace(tripIdOf(state), op.input, state.job.categoryIds[op.category] ?? null, op.tagIds),
     },
   }),
   assign: async (op, state, { writer }) => {

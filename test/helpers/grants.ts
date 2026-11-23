@@ -15,6 +15,8 @@ export const IMPORT_GRANTS: readonly string[] = [
   'db:write:accommodations',
   'db:write:files',
   'db:read:categories',
+  'db:read:tags',
+  'db:write:tags',
   'db:meta',
   'hook:user-data',
 ];

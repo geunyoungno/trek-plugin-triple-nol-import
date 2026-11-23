@@ -93,6 +93,15 @@ describe('buildImportPlan', () => {
     expect(plan.places.find((place) => place.input.name === name)?.category).toBe(category);
   });
 
+  test('지역·분류·출처는 설명에서 빼고 "라벨:값" 태그로, 소개와 다른 언어 이름은 설명에 남긴다', () => {
+    const plan = buildImportPlan(tripFrom('danang-day1.json'));
+    expect(plan.places.find((place) => place.input.name === '한시장')).toMatchObject({
+      input: { description: expect.not.stringMatching(/지역:|분류:|출처:/) },
+      tags: ['출처:트리플/NOL', '지역:다낭 시내', '분류:쇼핑'],
+    });
+    expect(plan.places.find((place) => place.input.name === '한시장')?.input.description).toContain('영어 이름: Han Market');
+  });
+
   test('장소 대표 사진 주소는 넣지 않고, 받아서 붙일 사진으로만 남긴다', () => {
     const plan = buildImportPlan(tripFrom('danang-day1.json'));
     expect(plan.places.every((place) => !('image_url' in place.input))).toBe(true);
@@ -118,7 +127,8 @@ describe('buildImportPlan', () => {
     expect(custom?.key.startsWith('custom:')).toBe(true);
     expect(custom).toMatchObject({
       category: 'Attraction',
-      input: { description: '영어 이름: Sample Place 1\n출처: 직접 입력한 장소' },
+      input: { description: '영어 이름: Sample Place 1' },
+      tags: ['출처:트리플/NOL(직접 입력)'],
     });
   });
 

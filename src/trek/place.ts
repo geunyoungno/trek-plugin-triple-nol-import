@@ -2,8 +2,9 @@ import type { NolPlace } from '../nol/parse';
 import { toTrekOpeningHours } from './hours';
 
 // 야놀자 장소 → TREK 장소 입력 (ctx.places.create).
-// TREK 은 정해진 필드만 저장하고 나머지는 조용히 버린다 (server places.service.ts).
-// 그래서 TREK 에 없는 정보(영어·현지어 이름, 동네, 야놀자 분류)는 설명에 글로 남긴다.
+// TREK 은 정해진 필드만 저장하고 나머지는 조용히 버리며, 사용자 정의 필드가 없다 (server places.service.ts).
+// 그래서 걸러 보기 좋은 값(출처·지역·야놀자 분류)은 "라벨:값" 태그로, 장소마다 다른 값(영어·현지어 이름)은
+// 설명에 남긴다. 태그는 사용자 전체가 공유하는 목록이라 값이 장소마다 다른 것은 태그로 만들지 않는다.
 
 /** TREK 이 새로 설치될 때 넣는 기본 분류 이름 (server CategorySeeder). id 는 설치마다 달라 이름으로 찾는다. */
 export type TrekCategoryName =
@@ -30,6 +31,8 @@ export interface TrekPlaceDraft {
   readonly key: string;
   readonly input: TrekPlaceInput;
   readonly category: TrekCategoryName;
+  /** "라벨:값" 태그 이름. TREK 태그 id 로 바꾸는 것은 가져오기 쪽이 한다. */
+  readonly tags: readonly string[];
   /** 받아서 여행 파일로 붙일 사진 주소. 장소 대표 사진(image_url)에는 넣지 않는다 (야놀자 서버에 기대지 않으려고). */
   readonly photoUrl: string | null;
 }
@@ -69,11 +72,17 @@ export const categoryOf = (place: NolPlace): TrekCategoryName =>
 export const placeKeyOf = (place: NolPlace): string =>
   place.nolId ? `${place.source}:${place.nolId}` : `${place.source}:${place.name}@${place.lat},${place.lng}`;
 
-const SOURCE_LABEL: Readonly<Record<NolPlace['source'], string>> = {
-  poi: '트리플/NOL 장소',
-  externalLink: 'NOL 숙소 링크',
-  custom: '직접 입력한 장소',
+/** 출처 태그. 직접 입력한 장소는 야놀자 장소 사전에 없는 것이라 따로 표시한다. */
+const SOURCE_TAG: Readonly<Record<NolPlace['source'], string>> = {
+  poi: '출처:트리플/NOL',
+  externalLink: '출처:트리플/NOL',
+  custom: '출처:트리플/NOL(직접 입력)',
 };
+
+const tagsOf = (place: NolPlace): readonly string[] =>
+  [SOURCE_TAG[place.source], place.area ? `지역:${place.area}` : null, place.category ? `분류:${place.category}` : null].filter(
+    (tag): tag is string => tag !== null,
+  );
 
 const descriptionOf = (place: NolPlace): string | null => {
   const lines = [
@@ -82,11 +91,8 @@ const descriptionOf = (place: NolPlace): string | null => {
     place.nameLocal && place.nameLocal !== place.name && place.nameLocal !== place.nameEn
       ? `현지 이름: ${place.nameLocal}`
       : null,
-    place.area ? `지역: ${place.area}` : null,
-    place.category ? `분류: ${place.category}` : null,
-    `출처: ${SOURCE_LABEL[place.source]}`,
   ].filter((line): line is string => Boolean(line));
-  return clip(lines.join('\n'), DESCRIPTION_MAX);
+  return lines.length ? clip(lines.join('\n'), DESCRIPTION_MAX) : null;
 };
 
 /** 좌표가 없는 장소는 TREK 지도에 놓을 수 없어 null (건너뛴 목록으로 간다). */
@@ -103,6 +109,7 @@ export function toPlaceDraft(place: NolPlace): TrekPlaceDraft | null {
       opening_hours: toTrekOpeningHours(place.businessHours),
     },
     category: categoryOf(place),
+    tags: tagsOf(place),
     photoUrl: place.imageUrl,
   };
 }

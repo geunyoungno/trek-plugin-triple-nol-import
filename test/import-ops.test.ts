@@ -8,6 +8,8 @@ import { buildImportPlan } from '../src/trek/plan';
 // 가짜 샘플(test/fixtures/fake)의 1일차로 만든 계획을 작업 목록으로 펴 본다.
 const FIRST_DAY = 1;
 const ONE = 1;
+const SOURCE_TAG_ID = 7;
+const SHOPPING_TAG_ID = 8;
 const DANANG_PLACES = 8;
 /** 숙소가 하루에 두 번 나와 배치가 장소보다 하나 많다 */
 const DANANG_ASSIGNS = 9;
@@ -61,6 +63,14 @@ describe('toOperations', () => {
       'photo',
       'finish',
     ]);
+  });
+
+  test('장소 작업은 이름으로 찾은 태그 id 를 품고, 모르는 이름은 뺀다', () => {
+    const plan = buildImportPlan(tripFrom('danang-day1.json'));
+    const ops = toOperations(plan, { '출처:트리플/NOL': SOURCE_TAG_ID, '분류:쇼핑': SHOPPING_TAG_ID });
+    expect(ops.find((op) => op.kind === 'place' && op.input.name === '한시장')).toMatchObject({
+      tagIds: [SOURCE_TAG_ID, SHOPPING_TAG_ID],
+    });
   });
 
   test('장소 작업은 TREK 에 보낼 값과 분류를 품는다', () => {

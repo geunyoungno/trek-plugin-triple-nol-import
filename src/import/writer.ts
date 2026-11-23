@@ -16,7 +16,9 @@ export interface TrekWriter {
   dayIds(tripId: number): Promise<Readonly<Record<string, number>>>;
   /** 분류 이름 → id */
   categoryIds(): Promise<Readonly<Record<string, number>>>;
-  createPlace(tripId: number, input: TrekPlaceInput, categoryId: number | null): Promise<number>;
+  /** 태그 이름 → id. 같은 이름의 내 태그가 있으면 다시 쓰고, 없을 때만 만든다 (TREK 은 같은 이름을 막지 않는다). */
+  tagIds(names: readonly string[]): Promise<Readonly<Record<string, number>>>;
+  createPlace(tripId: number, input: TrekPlaceInput, categoryId: number | null, tagIds?: readonly number[]): Promise<number>;
   assign(tripId: number, dayId: number, placeId: number, notes: string | null): Promise<void>;
   createNote(tripId: number, dayId: number, note: NoteInput): Promise<void>;
   createFlight(tripId: number, input: TrekFlightInput): Promise<void>;
@@ -52,6 +54,7 @@ const FIRST_DAY_NUMBER = 1;
 const IdSchema = z.looseObject({ id: z.number() });
 const DaySchema = z.looseObject({ id: z.number(), day_number: z.number().nullish() });
 const CategorySchema = z.looseObject({ id: z.number(), name: z.string() });
+const TagSchema = z.looseObject({ id: z.number(), name: z.string() });
 
 /** 값이 null·undefined 인 필드는 빼고 보낸다 (TREK 이 null 을 받지 않는 필드가 있다). */
 const withoutEmpty = (input: Readonly<Record<string, unknown>>): Record<string, unknown> =>
@@ -117,8 +120,22 @@ export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: n
       return Object.fromEntries(categories.map((category) => [category.name, category.id]));
     },
 
-    async createPlace(tripId, input, categoryId) {
-      const place = await call(() => ctx.places.create(tripId, withoutEmpty({ ...input, category_id: categoryId })));
+    async tagIds(names) {
+      const existing = z.array(TagSchema).parse(await call(() => ctx.tags.list()));
+      const known = Object.fromEntries(existing.map((tag) => [tag.name, tag.id]));
+      const missing = [...new Set(names)].filter((name) => known[name] === undefined);
+      // 하나씩 만든다 (호출 제한·순서).
+      return missing.reduce<Promise<Record<string, number>>>(async (previous, name) => {
+        const ids = await previous;
+        const created = IdSchema.parse(await call(() => ctx.tags.create({ name })));
+        return { ...ids, [name]: created.id };
+      }, Promise.resolve(known));
+    },
+
+    async createPlace(tripId, input, categoryId, tagIds = []) {
+      const place = await call(() =>
+        ctx.places.create(tripId, withoutEmpty({ ...input, category_id: categoryId, tags: tagIds.length ? [...tagIds] : null })),
+      );
       return IdSchema.parse(place).id;
     },
 

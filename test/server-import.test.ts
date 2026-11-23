@@ -82,7 +82,8 @@ describe('가져오기 경로', () => {
     route: (path: string, method: string, body?: unknown) => Promise<{ readonly raw: string; readonly body: Body }>;
     load: () => Promise<void>;
     ctx: PluginContext;
-  } = { trips: {}, route: async () => ({ raw: '', body: { ok: false } }), load: async () => undefined, ctx: createMockHost().ctx };
+    tags: { id: number; name: string }[];
+  } = { trips: {}, route: async () => ({ raw: '', body: { ok: false } }), load: async () => undefined, ctx: createMockHost().ctx, tags: [] };
 
   interface BuildOptions {
     readonly now?: () => number;
@@ -101,7 +102,9 @@ describe('가져오기 경로', () => {
       };
       return options.tweakCtx ? options.tweakCtx(wrapped) : wrapped;
     };
-    const host = createMockHost({ grants: [...IMPORT_GRANTS], userSettings: { nol_cookie: COOKIE }, actingUserId: ME, trips });
+    const tags: { id: number; name: string }[] = [];
+    const host = createMockHost({ grants: [...IMPORT_GRANTS], userSettings: { nol_cookie: COOKIE }, actingUserId: ME, trips, tags });
+    state.tags = tags;
     const driver = host.run(
       createPlugin({ fetch: fakeFetch, nolDelayMs: 0, minGapMs: 0, wrapCtx, ...(options.now ? { now: options.now } : {}) }),
     );
@@ -147,6 +150,8 @@ describe('가져오기 경로', () => {
     expect(trip.assignments).toHaveLength(DANANG_ASSIGNS);
     expect(trip.reservations).toHaveLength(1);
     expect(trip.accommodations).toHaveLength(1);
+    expect(trip.places?.every((place) => Array.isArray((place as { tags?: unknown }).tags))).toBe(true);
+    expect(state.tags.map((tag) => tag.name)).toContain('출처:트리플/NOL');
     const skippedPhotos = finished.skipped?.filter((item) => item.type === 'PHOTO') ?? [];
     expect((trip.files?.length ?? 0) + skippedPhotos.length).toBe(DANANG_PHOTOS);
   });

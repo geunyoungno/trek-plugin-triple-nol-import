@@ -20,6 +20,7 @@ const SECOND_DAY_ID = 21;
 const SECOND_DAY = 2;
 /** 진행 저장(db)도 같은 호출 제한을 받으므로, 쓰기 하나 + 저장 하나가 초당 20회를 넘지 않게 */
 const MIN_DEFAULT_GAP_MS = 100;
+const EXISTING_TAG_ID = 1;
 const RATE_LIMIT_MESSAGE = 'HOST_ERROR: rate limit exceeded — slow down ctx.* calls';
 
 interface TripFixture {
@@ -114,6 +115,21 @@ describe('trekWriterFrom', () => {
     expect(trips[TRIP]?.accommodations).toEqual([
       expect.objectContaining({ place_id: PLACE, start_day_id: FIRST_DAY_ID, end_day_id: SECOND_DAY_ID }),
     ]);
+  });
+
+  test('tagIds 는 같은 이름의 내 태그를 다시 쓰고, 없는 이름만 만든다', async () => {
+    const tags: { id: number; name: string }[] = [{ id: EXISTING_TAG_ID, name: '출처:트리플/NOL' }];
+    const host = createMockHost({ grants: [...IMPORT_GRANTS], actingUserId: USER, tags });
+    const ids = await trekWriterFrom(host.ctx, { minGapMs: 0 }).tagIds(['출처:트리플/NOL', '지역:다낭 시내']);
+    expect(ids).toEqual({ '출처:트리플/NOL': EXISTING_TAG_ID, '지역:다낭 시내': EXISTING_TAG_ID + 1 });
+    expect(tags.map((tag) => tag.name)).toEqual(['출처:트리플/NOL', '지역:다낭 시내']);
+  });
+
+  test('createPlace 는 태그 id 를 함께 보낸다', async () => {
+    const { ctx, trips } = hostWith({ members: [USER] });
+    const input = { name: '한시장', description: null, lat: LAT, lng: LNG, website: null, opening_hours: null };
+    await trekWriterFrom(ctx, { minGapMs: 0 }).createPlace(TRIP, input, null, [EXISTING_TAG_ID]);
+    expect(trips[TRIP]?.places).toEqual([expect.objectContaining({ tags: [EXISTING_TAG_ID] })]);
   });
 
   test('tripExists 는 일시적인 오류를 "여행 없음" 으로 보지 않고 그대로 던진다', async () => {

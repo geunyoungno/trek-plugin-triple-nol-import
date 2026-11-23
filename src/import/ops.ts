@@ -9,7 +9,14 @@ import type { TrekDayItem, TrekImportPlan } from '../trek/plan';
 // 배치는 장소 id 가 있어야 하므로 장소가 먼저고, 한 날 안의 순서가 곧 TREK 화면 순서다.
 
 export type ImportOp =
-  | { readonly kind: 'place'; readonly placeKey: string; readonly input: TrekPlaceInput; readonly category: TrekCategoryName }
+  | {
+      readonly kind: 'place';
+      readonly placeKey: string;
+      readonly input: TrekPlaceInput;
+      readonly category: TrekCategoryName;
+      /** 가져오기 시작 때 이름으로 찾거나 만든 TREK 태그 id */
+      readonly tagIds: readonly number[];
+    }
   | { readonly kind: 'assign'; readonly day: number; readonly placeKey: string; readonly notes: string | null }
   | {
       readonly kind: 'note';
@@ -66,7 +73,13 @@ const FlightInputSchema = z.object({
 
 /** 저장해 둔 작업을 DB 에서 다시 읽을 때 검증한다. */
 export const ImportOpSchema: z.ZodType<ImportOp> = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('place'), placeKey: z.string(), input: PlaceInputSchema, category: CategorySchema }),
+  z.object({
+    kind: z.literal('place'),
+    placeKey: z.string(),
+    input: PlaceInputSchema,
+    category: CategorySchema,
+    tagIds: z.array(z.number()),
+  }),
   z.object({ kind: z.literal('assign'), day: z.number(), placeKey: z.string(), notes: nullableText }),
   z.object({ kind: z.literal('note'), day: z.number(), text: z.string(), body: nullableText, sortOrder: z.number() }),
   z.object({ kind: z.literal('stay'), placeKey: z.string(), firstDay: z.number(), lastDay: z.number() }),
@@ -82,13 +95,15 @@ const dayOp =
       ? { kind: 'assign', day, placeKey: item.placeKey, notes: item.notes }
       : { kind: 'note', day, text: item.text, body: item.body, sortOrder: item.sortOrder };
 
-export function toOperations(plan: TrekImportPlan): readonly ImportOp[] {
+/** tagIds: 태그 이름 → TREK 태그 id. 없는 이름은 붙이지 않는다. */
+export function toOperations(plan: TrekImportPlan, tagIds: Readonly<Record<string, number>> = {}): readonly ImportOp[] {
   return [
     ...plan.places.map((place): ImportOp => ({
       kind: 'place',
       placeKey: place.key,
       input: place.input,
       category: place.category,
+      tagIds: place.tags.map((name) => tagIds[name]).filter((id): id is number => id !== undefined),
     })),
     ...[...plan.days].sort((left, right) => left.day - right.day).flatMap((day) => day.items.map(dayOp(day.day))),
     ...plan.stays.map((stay): ImportOp => ({

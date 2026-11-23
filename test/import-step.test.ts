@@ -61,6 +61,7 @@ const fakeWriter = (): FakeWriter => {
     tripExists: async () => true,
     dayIds: async () => ({ '1': DAY_ID }),
     categoryIds: async () => ({}),
+    tagIds: async () => ({}),
     createPlace: async () => {
       await write('place');
       counter.places += 1;
