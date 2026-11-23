@@ -1,0 +1,10 @@
+{
+  "CJU": { "name": "Jeju International Airport", "lat": 33.512058, "lng": 126.492548, "timezone": "Asia/Seoul" },
+  "DAD": { "name": "Da Nang International Airport", "lat": 16.0439, "lng": 108.198997, "timezone": "Asia/Ho_Chi_Minh" },
+  "FUK": { "name": "Fukuoka Airport", "lat": 33.585899, "lng": 130.451004, "timezone": "Asia/Tokyo" },
+  "GMP": { "name": "Seoul Gimpo International Airport", "lat": 37.5583, "lng": 126.791, "timezone": "Asia/Seoul" },
+  "ICN": { "name": "Incheon International Airport", "lat": 37.469101, "lng": 126.450996, "timezone": "Asia/Seoul" },
+  "OIT": { "name": "Oita Airport", "lat": 33.479401, "lng": 131.737, "timezone": "Asia/Tokyo" },
+  "SHI": { "name": "Shimojishima Airport", "lat": 24.8267, "lng": 125.144997, "timezone": "Asia/Tokyo" },
+  "TPE": { "name": "Taiwan Taoyuan International Airport", "lat": 25.0777, "lng": 121.233002, "timezone": "Asia/Taipei" }
+}
