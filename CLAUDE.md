@@ -36,7 +36,7 @@ npx trek-plugin validate .   # 매니페스트 검증
 - TREK 은 `require('trek-plugin-sdk')` 를 실행 시점에 끼워 준다. 그래서 서버 결과물은 CommonJS 여야 하고
   SDK 를 묶으면 안 된다 (`tsup.config.ts` 의 `external`). 소스는 ESM 문법으로 쓴다.
 - 야놀자 응답은 Apollo 캐시(`__APOLLO_CACHE__`) 형태다. 일정이 장소를 `{ __ref }` 로 가리킨다.
-- 일정 페이지는 한 번에 하루치만 준다. 일차는 데이터 주소의 `day` 로 고른다 (2일차 이후는 실서버 미확인).
+- 일정 페이지는 한 번에 하루치만 준다. 일차는 데이터 주소의 `day` 로 고른다.
 - 목록 조회는 쪽 번호가 0 부터이고, 브라우저와 같은 쿼리문·`sec-fetch-*` 헤더를 보내야 빈 목록이 오지 않는다.
 - 목록이 0개로 오면 오류가 아니라 "로그인 안 된 손님"으로 취급된 것이다.
 - TREK 플러그인 문서: <https://github.com/liketrek/TREK/wiki/Plugin-Development>.
