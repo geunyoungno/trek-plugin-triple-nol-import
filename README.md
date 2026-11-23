@@ -76,6 +76,7 @@ NOL_COOKIE="$(pbpaste)" node dist/cli/export.mjs
 | `NOL_OUT` | 저장 폴더. 기본값 `./nol-export-data` |
 | `NOL_DELAY` | 요청 사이 대기(ms). 기본값 `1000` |
 | `NOL_UA` | 쿠키를 복사한 브라우저의 User-Agent. Cloudflare 에 막힐 때만 |
+| `NOL_RAW` | `1` 이면 일차별 원본 응답도 `<저장 폴더>/raw/` 에 저장. 계정 ID·예약 번호가 들어 있으니 공유하지 않는다 |
 
 ### 2-B. TREK 플러그인으로 설치
 

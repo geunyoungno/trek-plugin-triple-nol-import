@@ -162,11 +162,13 @@ NOL_COOKIE="$(pbpaste)" NOL_LIMIT=1 node dist/cli/export.mjs
   응답의 캐시 열쇠가 요청한 일차와 같은지만 본다).
 - 2026-11-23: 성공. 2일차 이후 조회는 확인됐다 (3.4).
 - 남은 것:
-  1. `CUSTOM_POI` 가 가리키는 항목의 모양을 본다. 내보내기 도구에 원본 응답(`pageProps`)도 저장하는
-     선택지를 넣고, 사용자가 다시 실행한다. 원본은 `nol-export-data/` 아래에 두어 커밋되지 않게 한다.
+  1. `CUSTOM_POI` 가 가리키는 항목의 모양을 본다. 내보내기 도구에 `NOL_RAW=1` 을 넣었다 (일차별 원본을
+     `nol-export-data/raw/<여행>/day-<n>.json` 에 저장, 커밋 안 됨). 사용자가 전체를 원본과 함께 받는다:
+     `NOL_COOKIE="$(pbpaste)" NOL_RAW=1 node dist/cli/export.mjs`
+     그 뒤 `grep -l CustomPoi nol-export-data/raw/*/*.json` 으로 찾아 모양을 본다.
   2. `MEMO`, `CUSTOM_POI` 를 정리된 형식으로 풀도록 `parse.ts` 를 고친다. 샘플은 `test/fixtures/README.md`
      규칙대로 `real/` 과 `fake/` 에 넣는다.
-  3. `NOL_LIMIT` 없이 전체 18개를 받아 보관하고, 다섯 종류 밖의 type 이 있는지 찾아본다.
+  3. 1번에서 받은 전체 18개에서 다섯 종류 밖의 type 이 있는지 찾아본다.
 
 완료 기준: 여행 18개의 모든 일차가 `unknown` 없이 저장된다.
 

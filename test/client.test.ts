@@ -156,6 +156,28 @@ describe('getTrip', () => {
     expect(paths.filter((pathname) => pathname.includes('/_next/data/'))).toHaveLength(FOUR_DAYS);
   });
 
+  test('일차별 원본 응답을 풀기 전에 넘겨준다 (풀다가 실패하는 일차도)', async () => {
+    const server = fakeServer((request) =>
+      request.url.includes('/_next/data/') ? new Response(danang) : tripResponder(request),
+    );
+    const seen: (readonly [string, number])[] = [];
+    const client = createNolClient({
+      cookie: 'yanolja_sid=x',
+      baseUrl: BASE,
+      delayMs: 0,
+      fetch: server.fetch,
+      onDayProps: async (tripId, day, pageProps) => {
+        expect(pageProps).toEqual(danangProps);
+        seen.push([tripId, day]);
+      },
+    });
+    await expect(client.getTrip(summary)).rejects.toThrow('2일차 일정이 응답에 없습니다');
+    expect(seen).toEqual([
+      [TRIP_ID, 1],
+      [TRIP_ID, DAY_TWO],
+    ]);
+  });
+
   test('서버가 일차를 무시하고 1일차만 주면 조용히 넘어가지 않고 멈춘다', async () => {
     const server = fakeServer((request) =>
       request.url.includes('/_next/data/') ? new Response(danang) : tripResponder(request),

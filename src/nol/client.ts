@@ -45,6 +45,11 @@ export interface NolClientOptions {
   /** 요청 사이 대기(ms). 야놀자 서버에 부담을 주지 않기 위한 간격이다. */
   readonly delayMs?: number;
   readonly fetch?: typeof fetch;
+  /**
+   * 일차별 원본 응답(pageProps)을 풀기 전에 넘겨받는다. 처음 보는 응답 구조를 살펴보려는 용도라,
+   * 풀다가 실패하는 일차도 먼저 넘긴다.
+   */
+  readonly onDayProps?: (tripId: string, day: number, pageProps: unknown) => Promise<void>;
 }
 
 export interface NolClient {
@@ -241,7 +246,9 @@ export function createNolClient(options: NolClientOptions): NolClient {
     // 배포가 바뀌어 빌드 ID 가 어긋났으면 한 번만 다시 얻어 재시도한다.
     const result = first.status === HTTP_OK ? first : await fetchDayData(await refreshBuildId(tripId), tripId, day);
     if (result.status !== HTTP_OK) throw explainFailure(result);
-    return parseWith(DataRouteSchema, parseJson(result.text, '일정'), '일정').pageProps;
+    const { pageProps } = parseWith(DataRouteSchema, parseJson(result.text, '일정'), '일정');
+    await options.onDayProps?.(tripId, day, pageProps);
+    return pageProps;
   };
 
   const dayOf = (summary: TripSummary, day: number, pageProps: unknown): NolDay => {
