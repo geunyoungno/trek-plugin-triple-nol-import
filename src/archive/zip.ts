@@ -31,6 +31,13 @@ const DOS_DATE_1980_01_01 = 0x21;
 /** zip64 를 뜻하는 자리 채움 값 */
 const ZIP64_MARK_32 = 0xffffffff;
 const ZIP64_MARK_16 = 0xffff;
+/**
+ * 풀었을 때 크기 합의 기본 상한 64MB (64 × 1024 × 1024). TREK 은 플러그인 프로세스를 메모리(RSS)로 끊어서,
+ * 압축 폭탄이 프로세스를 죽이지 않게 풀기 전에 선언 크기를 보고, 풀 때도 선언 크기에서 끊는다.
+ */
+export const DEFAULT_MAX_TOTAL_BYTES = 67_108_864;
+/** inflate 의 출력 상한은 1 이상이어야 한다 */
+const MIN_OUTPUT_LIMIT = 1;
 
 /** 필드 너비 (바이트 수) */
 const U16 = 2;
@@ -146,12 +153,22 @@ const findEnd = (archive: Buffer): number => {
   return at >= from && at + END.bytes <= archive.length ? at : fail('zip 파일이 아닙니다 (끝 레코드 없음)');
 };
 
-const DECODERS: Readonly<Record<number, (body: Buffer) => Buffer>> = {
+/** 선언한 크기(size)를 넘게 풀리면 멈춘다 */
+const DECODERS: Readonly<Record<number, (body: Buffer, size: number) => Buffer>> = {
   [METHOD_STORE]: (body) => body,
-  [METHOD_DEFLATE]: (body) => inflateRawSync(body),
+  [METHOD_DEFLATE]: (body, size) => inflateRawSync(body, { maxOutputLength: Math.max(size, MIN_OUTPUT_LIMIT) }),
 };
 
-const readEntry = (archive: Buffer, at: number): { readonly entry: ZipEntry; readonly next: number } => {
+interface Header {
+  readonly name: string;
+  readonly method: number;
+  readonly crc: number;
+  readonly compressed: number;
+  readonly size: number;
+  readonly offset: number;
+}
+
+const readHeader = (archive: Buffer, at: number): { readonly header: Header; readonly next: number } => {
   if (archive.readUInt32LE(at + CENTRAL.at.signature) !== CENTRAL_SIGNATURE) fail('중앙 디렉터리가 깨졌습니다');
   const flags = archive.readUInt16LE(at + CENTRAL.at.flags);
   const method = archive.readUInt16LE(at + CENTRAL.at.method);
@@ -166,30 +183,50 @@ const readEntry = (archive: Buffer, at: number): { readonly entry: ZipEntry; rea
 
   if (flags & FLAG_ENCRYPTED) fail(`암호화된 항목은 읽을 수 없습니다: ${name}`);
   if ([compressed, size, offset].includes(ZIP64_MARK_32)) fail(`zip64 항목은 읽을 수 없습니다: ${name}`);
-  const decode = DECODERS[method] ?? fail(`지원하지 않는 압축 방식(${method}): ${name}`);
+  return {
+    header: { name, method, crc, compressed, size, offset },
+    next: at + CENTRAL.bytes + nameLength + extraLength + commentLength,
+  };
+};
+
+const readHeaders = (archive: Buffer, at: number, left: number): readonly Header[] => {
+  if (left === 0) return [];
+  const { header, next } = readHeader(archive, at);
+  return [header, ...readHeaders(archive, next, left - 1)];
+};
+
+const decodeEntry = (archive: Buffer, header: Header): ZipEntry => {
+  const { name, offset, compressed, size } = header;
+  const decode = DECODERS[header.method] ?? fail(`지원하지 않는 압축 방식(${header.method}): ${name}`);
   if (archive.readUInt32LE(offset + LOCAL.at.signature) !== LOCAL_SIGNATURE) fail(`항목 헤더가 깨졌습니다: ${name}`);
 
   const start = offset + LOCAL.bytes + archive.readUInt16LE(offset + LOCAL.at.nameLength) + archive.readUInt16LE(offset + LOCAL.at.extraLength);
   if (start + compressed > archive.length) fail(`항목이 잘렸습니다: ${name}`);
-  const data = decode(archive.subarray(start, start + compressed));
-  if (data.length !== size || crc32(data) !== crc) fail(`내용이 깨졌습니다 (CRC 불일치): ${name}`);
-
-  return { entry: { name, data }, next: at + CENTRAL.bytes + nameLength + extraLength + commentLength };
+  const data = ((): Buffer => {
+    try {
+      return decode(archive.subarray(start, start + compressed), size);
+    } catch (error) {
+      // maxOutputLength 를 넘으면 RangeError 다. 선언보다 크게 풀리는 항목, 곧 압축 폭탄으로 본다.
+      if (error instanceof RangeError) fail(`풀린 크기가 선언한 크기보다 큽니다: ${name}`);
+      return fail(`항목을 풀지 못했습니다: ${name}`);
+    }
+  })();
+  if (data.length !== size || crc32(data) !== header.crc) fail(`내용이 깨졌습니다 (CRC 불일치): ${name}`);
+  return { name, data };
 };
 
-const readEntries = (archive: Buffer, at: number, left: number): readonly ZipEntry[] => {
-  if (left === 0) return [];
-  const { entry, next } = readEntry(archive, at);
-  return [entry, ...readEntries(archive, next, left - 1)];
-};
-
-export function readZip(archive: Buffer): readonly ZipEntry[] {
+/** maxTotalBytes: 풀린 크기 합의 상한. 선언 크기로 먼저 보고, 풀 때도 항목마다 선언 크기에서 끊는다. */
+export function readZip(archive: Buffer, options: { readonly maxTotalBytes?: number } = {}): readonly ZipEntry[] {
+  const maxTotalBytes = options.maxTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES;
   try {
     const end = findEnd(archive);
     const count = archive.readUInt16LE(end + END.at.totalCount);
     const centralOffset = archive.readUInt32LE(end + END.at.centralOffset);
     if (count === ZIP64_MARK_16 || centralOffset === ZIP64_MARK_32) fail('zip64 파일은 읽을 수 없습니다');
-    return readEntries(archive, centralOffset, count);
+    const headers = readHeaders(archive, centralOffset, count);
+    const total = headers.reduce((sum, header) => sum + header.size, 0);
+    if (total > maxTotalBytes) fail(`풀면 너무 큽니다 (${total} 바이트, 상한 ${maxTotalBytes})`);
+    return headers.map((header) => decodeEntry(archive, header));
   } catch (error) {
     // 헤더가 가리키는 위치가 파일 밖이면 Buffer 읽기가 RangeError 를 낸다. 잘린 zip 이다.
     if (error instanceof ZipFormatError) throw error;

@@ -19,6 +19,16 @@ const HALF = 2;
 const FLIP = 0xff;
 /** 중앙 디렉터리 헤더 서명 'PK\x01\x02' */
 const CENTRAL_SIGNATURE = Buffer.from('PK\u0001\u0002', 'latin1');
+/** 0 으로 채운 1MB 는 DEFLATE 로 1KB 남짓으로 줄어든다 */
+const BIG_BYTES = 1_048_576;
+const SMALL_LIMIT = 1024;
+/** 중앙 디렉터리 헤더에서 풀린 크기(4바이트)의 위치 */
+const CENTRAL_SIZE_OFFSET = 24;
+const CENTRAL_SIZE_FIELD_BYTES = 4;
+/** 선언 크기를 10바이트로 속인다 (little-endian 4바이트) */
+const LIED_BYTES = 10;
+const LIED_SIZE = Buffer.alloc(CENTRAL_SIZE_FIELD_BYTES);
+LIED_SIZE.writeUInt32LE(LIED_BYTES, 0);
 
 const single = (): Buffer => writeZip([{ name: 'a.txt', data: Buffer.from('hello') }]);
 
@@ -37,6 +47,20 @@ describe('zip', () => {
   test('DEFLATE 로 압축된 항목도 읽는다', () => {
     const compressed = writeZip(ENTRIES, { compress: true });
     expect(plain(readZip(compressed))).toEqual(plain(ENTRIES));
+  });
+
+  test('풀린 크기의 합이 상한을 넘으면 풀기 전에 거절한다', () => {
+    const big = writeZip([{ name: 'big.bin', data: Buffer.alloc(BIG_BYTES) }], { compress: true });
+    expect(() => readZip(big, { maxTotalBytes: SMALL_LIMIT })).toThrow(ZipFormatError);
+    expect(readZip(big, { maxTotalBytes: BIG_BYTES })).toHaveLength(1);
+  });
+
+  test('선언한 크기보다 더 풀리는 항목(압축 폭탄)은 거절한다', () => {
+    const big = writeZip([{ name: 'big.bin', data: Buffer.alloc(BIG_BYTES) }], { compress: true });
+    const central = big.indexOf(CENTRAL_SIGNATURE);
+    const lied = Buffer.concat([big.subarray(0, central + CENTRAL_SIZE_OFFSET), LIED_SIZE, big.subarray(central + CENTRAL_SIZE_OFFSET + LIED_SIZE.length)]);
+    // 다 풀고 나서 크기를 비교하면 이미 늦다. 풀면서 선언 크기에서 끊어야 한다.
+    expect(() => readZip(lied)).toThrow('선언한 크기보다 큽니다');
   });
 
   test.each([
