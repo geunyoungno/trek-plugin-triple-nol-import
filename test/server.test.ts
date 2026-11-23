@@ -2,6 +2,7 @@ import { createMockHost } from 'trek-plugin-sdk/testing';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import plugin from '../src/server/index';
+import { IMPORT_GRANTS } from './helpers/grants';
 
 // 플러그인 진입점을 TREK 없이 돌려 본다. 야놀자로 실제 요청이 나가는 경로는 여기서 다루지 않는다
 // (조회 동작은 client.test.ts 가 가짜 서버로 확인한다).
@@ -25,7 +26,7 @@ const call = async (
   userSettings: Readonly<Record<string, unknown>>,
   route: typeof STATUS_ROUTE | typeof TRIPS_ROUTE,
 ): Promise<{ readonly status: number; readonly raw: string; readonly body: z.infer<typeof BodySchema> }> => {
-  const host = createMockHost({ grants: ['http:outbound:tour.yanolja.com'], userSettings, actingUserId: 1 });
+  const host = createMockHost({ grants: [...IMPORT_GRANTS], userSettings, actingUserId: 1 });
   const response = await host.run(plugin).route(route);
   const raw = String(response.body);
   return { status: response.status, raw, body: BodySchema.parse(JSON.parse(raw)) };

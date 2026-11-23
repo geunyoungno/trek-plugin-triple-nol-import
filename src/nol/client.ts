@@ -6,7 +6,7 @@ import { addDays, dayCount, plansOfDay, servedDay, tripHeader, type NolDay, type
 // 생성·수정·삭제 요청은 이 저장소 어디에도 두지 않는다.
 
 /** 여행 목록의 한 줄 */
-const TripSummarySchema = z.looseObject({
+export const TripSummarySchema = z.looseObject({
   id: z.string(),
   title: z.string(),
   localStartDate: z.string(),

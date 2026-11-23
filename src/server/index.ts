@@ -1,11 +1,21 @@
-import { definePlugin, type PluginContext, type PluginResponse } from 'trek-plugin-sdk';
+import { definePlugin, type PluginContext, type PluginRequest, type PluginResponse } from 'trek-plugin-sdk';
 import { z } from 'zod';
-import { createNolClient, NolAuthError, NolBlockedError, NolResponseError } from '../nol/client';
+import { toOperations } from '../import/ops';
+import { fetchPhoto } from '../import/photo';
+import { runStep, STEP_BUDGET } from '../import/step';
+import { claimJob, deleteJobsOf, dropJob, listJobs, loadJob, migrateJobs, startJob, type JobSummary } from '../import/store';
+import { isRateLimitError, META_IMPORT_STATUS, META_NOL_TRIP_ID, trekWriterFrom, type TrekWriter } from '../import/writer';
+import { createNolClient, NolAuthError, NolBlockedError, NolResponseError, TripSummarySchema } from '../nol/client';
 import { hasSession, normalizeCookie, parseCookie } from '../nol/cookie';
+import { buildImportPlan } from '../trek/plan';
 
 // TREK 이 불러오는 플러그인 진입점. 사용자가 Settings → Plugins 에 넣어 둔 본인의 쿠키로
-// 야놀자에서 본인의 여행을 조회한다. 쿠키는 TREK 이 암호화해 보관하고, 화면(iframe)으로는
-// 절대 내려보내지 않는다 — 여기서 응답에 실어 보내는 것은 쿠키 "이름"까지다.
+// 야놀자에서 본인의 여행을 조회하고, 고른 여행을 TREK 으로 가져온다. 쿠키는 TREK 이 암호화해 보관하고,
+// 화면(iframe)으로는 절대 내려보내지 않는다 — 응답에 실어 보내는 것은 쿠키 "이름"까지다.
+//
+// 가져오기는 나눠 실행한다 (TREK 라우트 30초 제한): /import/start 가 여행을 만들고 작업을 저장하면,
+// 화면이 /import/step 을 끝날 때까지 되풀이한다. 화면이 읽어야 하는 실패(이미 가져옴, 바쁨)는
+// 200 + { ok:false, code } 로 준다. trek.invoke 는 2xx 가 아니면 본문을 버리기 때문이다.
 
 /** trek-plugin.json 의 settings[].key 와 같아야 한다. */
 const COOKIE_SETTING = 'nol_cookie';
@@ -16,13 +26,20 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_GATEWAY = 502;
 const JSON_HEADERS = { 'content-type': 'application/json' } as const;
+/** 가져오기 때 야놀자 일정 요청 사이 대기. 라우트 30초 안에 여러 날을 받도록 내보내기 도구보다 짧게. */
+const IMPORT_NOL_DELAY_MS = 300;
 
 const ErrorCode = {
   NoCookie: 'no_cookie',
   NoSession: 'no_session',
+  NoUser: 'no_user',
+  BadRequest: 'bad_request',
   Auth: 'auth',
   Blocked: 'blocked',
   Changed: 'changed',
+  AlreadyImported: 'already_imported',
+  NoJob: 'no_job',
+  Busy: 'busy',
   Unknown: 'unknown',
 } as const;
 type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -34,6 +51,16 @@ const ERROR_RESPONSES = [
   [NolResponseError, HTTP_BAD_GATEWAY, ErrorCode.Changed],
 ] as const;
 
+/** 테스트에서 바꿔 끼우는 것들. 실제 TREK 에서는 모두 기본값이다. */
+export interface PluginDeps {
+  readonly fetch?: typeof fetch;
+  readonly nolDelayMs?: number;
+  readonly minGapMs?: number;
+  readonly now?: () => number;
+  /** 모든 처리기가 받은 ctx 를 이걸로 감싼다 (가짜 호스트에 없는 DB·날짜를 채우려고). */
+  readonly wrapCtx?: (ctx: PluginContext) => PluginContext;
+}
+
 const respond = (status: number, body: unknown): PluginResponse => ({
   status,
   headers: JSON_HEADERS,
@@ -43,9 +70,17 @@ const respond = (status: number, body: unknown): PluginResponse => ({
 const fail = (status: number, code: ErrorCode, message: string): PluginResponse =>
   respond(status, { ok: false, code, message });
 
-const failFrom = (error: unknown): PluginResponse => {
+/** 화면이 내용을 읽어야 하는 실패는 200 으로 준다. */
+const softFail = (code: ErrorCode, extra: Readonly<Record<string, unknown>> = {}): PluginResponse =>
+  respond(HTTP_OK, { ok: false, code, ...extra });
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** suffix 는 메시지 뒤에 덧붙일 안내 (예: 반쯤 만들어진 여행을 지우라는 말). */
+const failFrom = (error: unknown, suffix = ''): PluginResponse => {
+  const message = `${messageOf(error)}${suffix}`;
+  if (isRateLimitError(error)) return softFail(ErrorCode.Busy, { message });
   const known = ERROR_RESPONSES.find(([errorClass]) => error instanceof errorClass);
-  const message = error instanceof Error ? error.message : String(error);
   return known ? fail(known[1], known[2], message) : fail(HTTP_BAD_GATEWAY, ErrorCode.Unknown, message);
 };
 
@@ -56,46 +91,192 @@ const readSetting = async (ctx: PluginContext, key: string): Promise<string> => 
 
 const readCookie = async (ctx: PluginContext): Promise<string> => normalizeCookie(await readSetting(ctx, COOKIE_SETTING));
 
-export default definePlugin({
-  routes: [
-    {
-      // 쿠키가 들어 있는지와 그 이름들. 값은 보내지 않는다.
-      method: 'GET',
-      path: '/status',
-      auth: true,
-      async handler(_req, ctx): Promise<PluginResponse> {
-        const cookie = await readCookie(ctx);
-        return respond(HTTP_OK, {
-          ok: true,
-          hasCookie: Boolean(cookie),
-          hasSession: hasSession(cookie),
-          cookieNames: [...parseCookie(cookie).keys()],
-        });
-      },
+/** 쿠키가 쓸 만하면 null, 아니면 화면에 보낼 실패 응답. */
+const cookieProblem = (cookie: string): PluginResponse | null => {
+  if (!cookie) return fail(HTTP_BAD_REQUEST, ErrorCode.NoCookie, 'Settings → Plugins 에서 NOL 쿠키를 먼저 넣어 주세요.');
+  if (!hasSession(cookie)) {
+    return fail(
+      HTTP_BAD_REQUEST,
+      ErrorCode.NoSession,
+      '쿠키에 로그인 세션(yanolja_sid)이 없습니다. cookie 헤더 값 전체를 복사해 주세요.',
+    );
+  }
+  return null;
+};
+
+const StartBodySchema = z.object({ trip: TripSummarySchema });
+const StepBodySchema = z.object({ jobId: z.string().min(1) });
+
+export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlugin> {
+  const use = (ctx: PluginContext): PluginContext => (deps.wrapCtx ? deps.wrapCtx(ctx) : ctx);
+  const now = deps.now ?? Date.now;
+  const writerFor = (ctx: PluginContext): TrekWriter =>
+    trekWriterFrom(ctx, deps.minGapMs === undefined ? {} : { minGapMs: deps.minGapMs });
+  const getPhoto: typeof fetchPhoto = (url, index) => fetchPhoto(url, index, deps.fetch ?? fetch);
+
+  const nolClient = async (ctx: PluginContext, cookie: string, delayMs?: number): Promise<ReturnType<typeof createNolClient>> => {
+    const userAgent = await readSetting(ctx, USER_AGENT_SETTING);
+    return createNolClient({
+      cookie,
+      userAgent: userAgent || undefined,
+      ...(deps.fetch ? { fetch: deps.fetch } : {}),
+      ...(delayMs === undefined ? {} : { delayMs }),
+    });
+  };
+
+  /** 로그인한 사용자 id. 경로는 auth:true 라 늘 있어야 하지만, 없으면 거절한다. */
+  const withUser = async (
+    req: PluginRequest,
+    run: (userId: number) => Promise<PluginResponse>,
+  ): Promise<PluginResponse> =>
+    req.user ? run(req.user.id) : fail(HTTP_UNAUTHORIZED, ErrorCode.NoUser, '로그인한 사용자만 쓸 수 있습니다.');
+
+  /** 여행을 만들고 작업을 채운다. 중간에 실패하면 job 줄을 지우고, 이미 만든 여행 id 를 알린다. */
+  const startImport = async (ctx: PluginContext, job: JobSummary, cookie: string, trip: z.infer<typeof TripSummarySchema>) => {
+    const writer = writerFor(ctx);
+    const created: { tripId: number | null } = { tripId: null };
+    try {
+      const client = await nolClient(ctx, cookie, deps.nolDelayMs ?? IMPORT_NOL_DELAY_MS);
+      const plan = buildImportPlan(await client.getTrip(trip));
+      const ops = toOperations(plan);
+      created.tripId = await writer.createTrip(plan.trip, plan.days.length);
+      const tripId = created.tripId;
+      const dayIds = await writer.dayIds(tripId);
+      const categoryIds = await writer.categoryIds();
+      await startJob(ctx, job.id, { tripId, ops, skipped: plan.skipped, dayIds, categoryIds, now: now() });
+      await writer.setMeta(tripId, META_NOL_TRIP_ID, plan.nolTripId);
+      await writer.setMeta(tripId, META_IMPORT_STATUS, 'in_progress');
+      return respond(HTTP_OK, {
+        ok: true,
+        job: { ...job, tripId, status: 'running', done: 0, total: ops.length, error: null },
+      });
+    } catch (error) {
+      await dropJob(ctx, job.id).catch(() => undefined);
+      const orphan = created.tripId === null ? '' : ` TREK 에 반쯤 만들어진 여행(id ${created.tripId})은 직접 지워 주세요.`;
+      ctx.log.warn(`가져오기 시작 실패: ${messageOf(error)}`);
+      return failFrom(error, orphan);
+    }
+  };
+
+  return definePlugin({
+    async onLoad(ctx) {
+      await migrateJobs(use(ctx));
     },
-    {
-      // 야놀자에 있는 내 여행 목록
-      method: 'GET',
-      path: '/trips',
-      auth: true,
-      async handler(_req, ctx): Promise<PluginResponse> {
-        const cookie = await readCookie(ctx);
-        if (!cookie) {
-          return fail(HTTP_BAD_REQUEST, ErrorCode.NoCookie, 'Settings → Plugins 에서 NOL 쿠키를 먼저 넣어 주세요.');
-        }
-        if (!hasSession(cookie)) {
-          return fail(HTTP_BAD_REQUEST, ErrorCode.NoSession, '쿠키에 로그인 세션(yanolja_sid)이 없습니다. cookie 헤더 값 전체를 복사해 주세요.');
-        }
-        try {
-          const userAgent = await readSetting(ctx, USER_AGENT_SETTING);
-          const client = createNolClient({ cookie, userAgent: userAgent || undefined });
-          const list = await client.listTrips();
-          return respond(HTTP_OK, { ok: true, ...list });
-        } catch (error) {
-          ctx.log.warn(`여행 목록 조회 실패: ${error instanceof Error ? error.message : String(error)}`);
-          return failFrom(error);
-        }
-      },
+
+    async deleteUserData({ userId }, ctx) {
+      await deleteJobsOf(use(ctx), userId);
     },
-  ],
-});
+
+    routes: [
+      {
+        // 쿠키가 들어 있는지와 그 이름들. 값은 보내지 않는다.
+        method: 'GET',
+        path: '/status',
+        auth: true,
+        async handler(_req, rawCtx): Promise<PluginResponse> {
+          const cookie = await readCookie(use(rawCtx));
+          return respond(HTTP_OK, {
+            ok: true,
+            hasCookie: Boolean(cookie),
+            hasSession: hasSession(cookie),
+            cookieNames: [...parseCookie(cookie).keys()],
+          });
+        },
+      },
+      {
+        // 야놀자에 있는 내 여행 목록
+        method: 'GET',
+        path: '/trips',
+        auth: true,
+        async handler(_req, rawCtx): Promise<PluginResponse> {
+          const ctx = use(rawCtx);
+          const cookie = await readCookie(ctx);
+          const problem = cookieProblem(cookie);
+          if (problem) return problem;
+          try {
+            const list = await (await nolClient(ctx, cookie)).listTrips();
+            return respond(HTTP_OK, { ok: true, ...list });
+          } catch (error) {
+            ctx.log.warn(`여행 목록 조회 실패: ${messageOf(error)}`);
+            return failFrom(error);
+          }
+        },
+      },
+      {
+        // 내 가져오기 작업들. TREK 에서 지운 여행의 끝난 작업은 지워서 다시 가져올 수 있게 한다.
+        method: 'GET',
+        path: '/imports',
+        auth: true,
+        async handler(req, rawCtx): Promise<PluginResponse> {
+          const ctx = use(rawCtx);
+          return withUser(req, async (userId) => {
+            try {
+              const writer = writerFor(ctx);
+              const jobs = await listJobs(ctx, userId);
+              const checked = await Promise.all(
+                jobs.map(async (job) => {
+                  if (job.status !== 'done' || job.tripId === null || (await writer.tripExists(job.tripId))) return job;
+                  await dropJob(ctx, job.id);
+                  return null;
+                }),
+              );
+              return respond(HTTP_OK, { ok: true, jobs: checked.filter((job): job is JobSummary => job !== null) });
+            } catch (error) {
+              return failFrom(error);
+            }
+          });
+        },
+      },
+      {
+        // 가져오기 시작: 야놀자 조회 → 계획 → TREK 여행 만들기 → 작업 저장
+        method: 'POST',
+        path: '/import/start',
+        auth: true,
+        async handler(req, rawCtx): Promise<PluginResponse> {
+          const ctx = use(rawCtx);
+          return withUser(req, async (userId) => {
+            const body = StartBodySchema.safeParse(req.body);
+            if (!body.success) return fail(HTTP_BAD_REQUEST, ErrorCode.BadRequest, '가져올 여행 정보가 없습니다.');
+            const cookie = await readCookie(ctx);
+            const problem = cookieProblem(cookie);
+            if (problem) return problem;
+            try {
+              const { trip } = body.data;
+              const claimed = await claimJob(ctx, userId, trip.id, trip.title, now());
+              if (!claimed.created) return softFail(ErrorCode.AlreadyImported, { job: claimed.job });
+              return await startImport(ctx, claimed.job, cookie, trip);
+            } catch (error) {
+              return failFrom(error);
+            }
+          });
+        },
+      },
+      {
+        // 가져오기 이어 하기: 시간 예산만큼 작업을 실행한다. 끝나면 건너뛴 항목도 준다.
+        method: 'POST',
+        path: '/import/step',
+        auth: true,
+        async handler(req, rawCtx): Promise<PluginResponse> {
+          const ctx = use(rawCtx);
+          return withUser(req, async (userId) => {
+            const body = StepBodySchema.safeParse(req.body);
+            if (!body.success) return fail(HTTP_BAD_REQUEST, ErrorCode.BadRequest, '이어 할 가져오기 작업이 없습니다.');
+            try {
+              const outcome = await runStep(ctx, writerFor(ctx), body.data.jobId, userId, { ...STEP_BUDGET, now }, getPhoto);
+              if (outcome.kind === 'no_job') return softFail(ErrorCode.NoJob);
+              if (outcome.kind === 'busy') return softFail(ErrorCode.Busy);
+              const finished = outcome.job.status === 'done' || outcome.job.status === 'failed';
+              const skipped = finished ? ((await loadJob(ctx, outcome.job.id, userId))?.skipped ?? []) : undefined;
+              return respond(HTTP_OK, { ok: true, job: outcome.job, ...(skipped ? { skipped } : {}) });
+            } catch (error) {
+              ctx.log.warn(`가져오기 이어 하기 실패: ${messageOf(error)}`);
+              return failFrom(error);
+            }
+          });
+        },
+      },
+    ],
+  });
+}
+
+export default createPlugin();
