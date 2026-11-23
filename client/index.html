@@ -37,6 +37,8 @@
     var BUSY_PAUSE_MS = 1000;
     // 서버가 계속 바쁘다고 하면(호출 제한·다른 탭이 실행 중) 이만큼만 기다리고 멈춘다. 약 30초.
     var MAX_BUSY_RETRIES = 30;
+    // TREK 은 라우트를 30초에 끊는데, 끊긴 요청은 화면에 답이 오지 않을 수 있다. 그보다 조금 길게 기다리고 포기한다.
+    var INVOKE_TIMEOUT_MS = 40000;
     var STATUS_LABEL = { done: '가져옴', running: '진행 중', failed: '실패', creating: '시작 중' };
 
     var statusEl = document.getElementById('status');
@@ -49,6 +51,25 @@
     var working = false;
 
     function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+    // 답이 오지 않으면 화면이 "진행 중" 에 멈춰 다른 버튼도 먹지 않는다. 시간이 지나면 오류로 끝낸다.
+    function call(sub, opts) {
+      return Promise.race([
+        trek.invoke(sub, opts),
+        sleep(INVOKE_TIMEOUT_MS).then(function () { throw new Error('서버 응답이 없습니다. 잠시 뒤 "이어 하기" 로 계속해 주세요.'); }),
+      ]);
+    }
+
+    // 서버에 남은 이 여행의 가져오기 기록으로 줄을 다시 그린다 (시작이 끊겼어도 이어 하기를 띄우려고).
+    async function refreshJob(r) {
+      try {
+        var imports = await call('/imports');
+        var job = imports.ok ? imports.jobs.filter(function (j) { return j.nolTripId === r.trip.id; })[0] : null;
+        showJob(r, job || null);
+      } catch (e) {
+        // 다시 그리지 못해도 오류 안내는 이미 했다.
+      }
+    }
 
     function el(tag, className, text) {
       var node = document.createElement(tag);
@@ -137,7 +158,7 @@
     async function runSteps(r, jobId) {
       var busyRetries = 0;
       for (;;) {
-        var res = await trek.invoke('/import/step', { method: 'POST', body: { jobId: jobId } });
+        var res = await call('/import/step', { method: 'POST', body: { jobId: jobId } });
         if (!res.ok && res.code === 'busy') {
           busyRetries += 1;
           if (busyRetries > MAX_BUSY_RETRIES) {
@@ -161,7 +182,15 @@
 
     async function importOne(r) {
       r.progress.textContent = '야놀자에서 일정을 받는 중…';
-      var res = await trek.invoke('/import/start', { method: 'POST', body: { trip: r.trip } });
+      var res;
+      try {
+        res = await call('/import/start', { method: 'POST', body: { trip: r.trip } });
+      } catch (e) {
+        // 시작이 서버에서는 끝났을 수 있다. 남은 기록이 있으면 "이어 하기" 가 뜬다.
+        trek.notify('error', r.trip.title + ': ' + e.message);
+        await refreshJob(r);
+        return;
+      }
       if (!res.ok) {
         if (res.job) showJob(r, res.job);
         trek.notify('info', res.code === 'already_imported' ? r.trip.title + ' 은(는) 이미 가져왔습니다.' : (res.message || res.code));
@@ -200,7 +229,7 @@
       runExclusive(async function () {
         tripsEl.replaceChildren();
         rows = {};
-        var results = await Promise.all([trek.invoke('/trips'), trek.invoke('/imports')]);
+        var results = await Promise.all([call('/trips'), call('/imports')]);
         var data = results[0];
         var imports = results[1];
         if (!data.ok) throw new Error(data.message);
