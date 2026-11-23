@@ -1,0 +1,198 @@
+import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
+
+// 의존성 없는 zip 쓰기·읽기 (내보내기 묶음용).
+// - 쓰기: 기본은 무압축(STORE). 여행 JSON·사진은 이미 작거나 압축돼 있어 득이 적고, 읽는 쪽이 단순해진다.
+// - 읽기: 중앙 디렉터리를 기준으로 STORE·DEFLATE 를 받는다. 사용자가 다른 도구로 다시 묶어도 되게.
+//   암호화·zip64·여러 디스크는 받지 않는다 (이 도구가 만들지 않는 형식).
+// 형식 참고: PKWARE APPNOTE.TXT 4.3 (로컬 헤더, 중앙 디렉터리, 끝 레코드).
+
+export interface ZipEntry {
+  readonly name: string;
+  readonly data: Buffer;
+}
+
+export class ZipFormatError extends Error {
+  override readonly name = 'ZipFormatError';
+}
+
+const LOCAL_SIGNATURE = 0x04034b50;
+const CENTRAL_SIGNATURE = 0x02014b50;
+const END_SIGNATURE = 0x06054b50;
+/** 끝 레코드 뒤에 붙을 수 있는 주석의 최대 길이 */
+const MAX_COMMENT_BYTES = 0xffff;
+const ZIP_VERSION = 20;
+/** 범용 플래그: bit 0 암호화, bit 11 이름이 UTF-8 */
+const FLAG_ENCRYPTED = 0x0001;
+const FLAG_UTF8 = 0x0800;
+const METHOD_STORE = 0;
+const METHOD_DEFLATE = 8;
+/** DOS 날짜 1980-01-01 (시각은 0). 내보내기 결과가 실행할 때마다 같게. */
+const DOS_DATE_1980_01_01 = 0x21;
+/** zip64 를 뜻하는 자리 채움 값 */
+const ZIP64_MARK_32 = 0xffffffff;
+const ZIP64_MARK_16 = 0xffff;
+
+/** 필드 너비 (바이트 수) */
+const U16 = 2;
+const U32 = 4;
+
+/** 필드를 순서대로 늘어놓은 레코드 모양 → 필드별 위치와 레코드 크기. 위치를 손으로 적지 않으려고. */
+const layout = <TField extends string>(
+  fields: readonly (readonly [TField, number])[],
+): { readonly at: Readonly<Record<TField, number>>; readonly bytes: number } =>
+  fields.reduce<{ at: Record<TField, number>; bytes: number }>(
+    (acc, [field, width]) => ({ at: { ...acc.at, [field]: acc.bytes }, bytes: acc.bytes + width }),
+    { at: {} as Record<TField, number>, bytes: 0 },
+  );
+
+/** 로컬 파일 헤더 (APPNOTE 4.3.7) */
+const LOCAL = layout([
+  ['signature', U32], ['version', U16], ['flags', U16], ['method', U16], ['time', U16], ['date', U16],
+  ['crc', U32], ['compressed', U32], ['size', U32], ['nameLength', U16], ['extraLength', U16],
+] as const);
+/** 중앙 디렉터리 헤더 (APPNOTE 4.3.12) */
+const CENTRAL = layout([
+  ['signature', U32], ['madeBy', U16], ['version', U16], ['flags', U16], ['method', U16], ['time', U16], ['date', U16],
+  ['crc', U32], ['compressed', U32], ['size', U32], ['nameLength', U16], ['extraLength', U16], ['commentLength', U16],
+  ['diskStart', U16], ['internalAttributes', U16], ['externalAttributes', U32], ['offset', U32],
+] as const);
+/** 중앙 디렉터리 끝 레코드 (APPNOTE 4.3.16) */
+const END = layout([
+  ['signature', U32], ['disk', U16], ['centralDisk', U16], ['diskCount', U16], ['totalCount', U16],
+  ['centralSize', U32], ['centralOffset', U32], ['commentLength', U16],
+] as const);
+
+// ── 쓰기 ─────────────────────────────────────────────
+
+interface Written {
+  readonly locals: readonly Buffer[];
+  readonly centrals: readonly Buffer[];
+  readonly offset: number;
+}
+
+const localHeader = (name: Buffer, method: number, crc: number, compressed: number, size: number): Buffer => {
+  const header = Buffer.alloc(LOCAL.bytes);
+  header.writeUInt32LE(LOCAL_SIGNATURE, LOCAL.at.signature);
+  header.writeUInt16LE(ZIP_VERSION, LOCAL.at.version);
+  header.writeUInt16LE(FLAG_UTF8, LOCAL.at.flags);
+  header.writeUInt16LE(method, LOCAL.at.method);
+  header.writeUInt16LE(0, LOCAL.at.time);
+  header.writeUInt16LE(DOS_DATE_1980_01_01, LOCAL.at.date);
+  header.writeUInt32LE(crc, LOCAL.at.crc);
+  header.writeUInt32LE(compressed, LOCAL.at.compressed);
+  header.writeUInt32LE(size, LOCAL.at.size);
+  header.writeUInt16LE(name.length, LOCAL.at.nameLength);
+  header.writeUInt16LE(0, LOCAL.at.extraLength);
+  return header;
+};
+
+const centralHeader = (name: Buffer, method: number, crc: number, compressed: number, size: number, offset: number): Buffer => {
+  const header = Buffer.alloc(CENTRAL.bytes);
+  header.writeUInt32LE(CENTRAL_SIGNATURE, CENTRAL.at.signature);
+  header.writeUInt16LE(ZIP_VERSION, CENTRAL.at.madeBy);
+  header.writeUInt16LE(ZIP_VERSION, CENTRAL.at.version);
+  header.writeUInt16LE(FLAG_UTF8, CENTRAL.at.flags);
+  header.writeUInt16LE(method, CENTRAL.at.method);
+  header.writeUInt16LE(0, CENTRAL.at.time);
+  header.writeUInt16LE(DOS_DATE_1980_01_01, CENTRAL.at.date);
+  header.writeUInt32LE(crc, CENTRAL.at.crc);
+  header.writeUInt32LE(compressed, CENTRAL.at.compressed);
+  header.writeUInt32LE(size, CENTRAL.at.size);
+  header.writeUInt16LE(name.length, CENTRAL.at.nameLength);
+  header.writeUInt32LE(offset, CENTRAL.at.offset);
+  return header;
+};
+
+const endRecord = (count: number, centralSize: number, centralOffset: number): Buffer => {
+  const record = Buffer.alloc(END.bytes);
+  record.writeUInt32LE(END_SIGNATURE, END.at.signature);
+  record.writeUInt16LE(count, END.at.diskCount);
+  record.writeUInt16LE(count, END.at.totalCount);
+  record.writeUInt32LE(centralSize, END.at.centralSize);
+  record.writeUInt32LE(centralOffset, END.at.centralOffset);
+  return record;
+};
+
+/** compress 가 true 면 항목을 DEFLATE 로 압축한다 (기본은 무압축). */
+export function writeZip(entries: readonly ZipEntry[], options: { readonly compress?: boolean } = {}): Buffer {
+  const method = options.compress ? METHOD_DEFLATE : METHOD_STORE;
+  const written = entries.reduce<Written>(
+    (state, entry) => {
+      const name = Buffer.from(entry.name, 'utf8');
+      const body = options.compress ? deflateRawSync(entry.data) : entry.data;
+      const crc = crc32(entry.data);
+      const local = Buffer.concat([localHeader(name, method, crc, body.length, entry.data.length), name, body]);
+      const central = Buffer.concat([centralHeader(name, method, crc, body.length, entry.data.length, state.offset), name]);
+      return { locals: [...state.locals, local], centrals: [...state.centrals, central], offset: state.offset + local.length };
+    },
+    { locals: [], centrals: [], offset: 0 },
+  );
+  const central = Buffer.concat(written.centrals);
+  return Buffer.concat([...written.locals, central, endRecord(entries.length, central.length, written.offset)]);
+}
+
+// ── 읽기 ─────────────────────────────────────────────
+
+const fail = (message: string): never => {
+  throw new ZipFormatError(message);
+};
+
+/** 끝 레코드 위치. 주석이 붙을 수 있어 뒤에서부터 서명을 찾는다. */
+const findEnd = (archive: Buffer): number => {
+  const signature = Buffer.alloc(U32);
+  signature.writeUInt32LE(END_SIGNATURE, END.at.signature);
+  const from = Math.max(0, archive.length - END.bytes - MAX_COMMENT_BYTES);
+  const at = archive.lastIndexOf(signature);
+  return at >= from && at + END.bytes <= archive.length ? at : fail('zip 파일이 아닙니다 (끝 레코드 없음)');
+};
+
+const DECODERS: Readonly<Record<number, (body: Buffer) => Buffer>> = {
+  [METHOD_STORE]: (body) => body,
+  [METHOD_DEFLATE]: (body) => inflateRawSync(body),
+};
+
+const readEntry = (archive: Buffer, at: number): { readonly entry: ZipEntry; readonly next: number } => {
+  if (archive.readUInt32LE(at + CENTRAL.at.signature) !== CENTRAL_SIGNATURE) fail('중앙 디렉터리가 깨졌습니다');
+  const flags = archive.readUInt16LE(at + CENTRAL.at.flags);
+  const method = archive.readUInt16LE(at + CENTRAL.at.method);
+  const crc = archive.readUInt32LE(at + CENTRAL.at.crc);
+  const compressed = archive.readUInt32LE(at + CENTRAL.at.compressed);
+  const size = archive.readUInt32LE(at + CENTRAL.at.size);
+  const nameLength = archive.readUInt16LE(at + CENTRAL.at.nameLength);
+  const extraLength = archive.readUInt16LE(at + CENTRAL.at.extraLength);
+  const commentLength = archive.readUInt16LE(at + CENTRAL.at.commentLength);
+  const offset = archive.readUInt32LE(at + CENTRAL.at.offset);
+  const name = archive.toString('utf8', at + CENTRAL.bytes, at + CENTRAL.bytes + nameLength);
+
+  if (flags & FLAG_ENCRYPTED) fail(`암호화된 항목은 읽을 수 없습니다: ${name}`);
+  if ([compressed, size, offset].includes(ZIP64_MARK_32)) fail(`zip64 항목은 읽을 수 없습니다: ${name}`);
+  const decode = DECODERS[method] ?? fail(`지원하지 않는 압축 방식(${method}): ${name}`);
+  if (archive.readUInt32LE(offset + LOCAL.at.signature) !== LOCAL_SIGNATURE) fail(`항목 헤더가 깨졌습니다: ${name}`);
+
+  const start = offset + LOCAL.bytes + archive.readUInt16LE(offset + LOCAL.at.nameLength) + archive.readUInt16LE(offset + LOCAL.at.extraLength);
+  if (start + compressed > archive.length) fail(`항목이 잘렸습니다: ${name}`);
+  const data = decode(archive.subarray(start, start + compressed));
+  if (data.length !== size || crc32(data) !== crc) fail(`내용이 깨졌습니다 (CRC 불일치): ${name}`);
+
+  return { entry: { name, data }, next: at + CENTRAL.bytes + nameLength + extraLength + commentLength };
+};
+
+const readEntries = (archive: Buffer, at: number, left: number): readonly ZipEntry[] => {
+  if (left === 0) return [];
+  const { entry, next } = readEntry(archive, at);
+  return [entry, ...readEntries(archive, next, left - 1)];
+};
+
+export function readZip(archive: Buffer): readonly ZipEntry[] {
+  try {
+    const end = findEnd(archive);
+    const count = archive.readUInt16LE(end + END.at.totalCount);
+    const centralOffset = archive.readUInt32LE(end + END.at.centralOffset);
+    if (count === ZIP64_MARK_16 || centralOffset === ZIP64_MARK_32) fail('zip64 파일은 읽을 수 없습니다');
+    return readEntries(archive, centralOffset, count);
+  } catch (error) {
+    // 헤더가 가리키는 위치가 파일 밖이면 Buffer 읽기가 RangeError 를 낸다. 잘린 zip 이다.
+    if (error instanceof ZipFormatError) throw error;
+    throw new ZipFormatError(`zip 을 읽지 못했습니다 (${error instanceof Error ? error.message : String(error)})`);
+  }
+}
