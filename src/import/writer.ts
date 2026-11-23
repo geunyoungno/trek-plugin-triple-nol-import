@@ -1,0 +1,147 @@
+import type { PluginContext } from 'trek-plugin-sdk';
+import { z } from 'zod';
+import type { TrekFlightInput } from '../trek/flight';
+import type { TrekPlaceInput } from '../trek/place';
+import type { TrekTripInput } from '../trek/plan';
+import type { PhotoFile } from './photo';
+
+// TREK 에 쓰는 창구. 가져오기 로직은 이 인터페이스만 보고, 실제 ctx 호출은 여기 모은다.
+// TREK 은 ctx 호출을 순간 60회·초당 20회로 막고 넘으면 기다리지 않고 바로 거부한다 (HANDOFF 4.3).
+// 그래서 호출 사이에 간격을 두고, 거부되면 RateLimitedError 로 바꿔 부르는 쪽이 그 작업을 다음에 다시 하게 한다.
+
+export interface TrekWriter {
+  createTrip(input: TrekTripInput, dayCount: number): Promise<number>;
+  tripExists(tripId: number): Promise<boolean>;
+  /** "1" → day id */
+  dayIds(tripId: number): Promise<Readonly<Record<string, number>>>;
+  /** 분류 이름 → id */
+  categoryIds(): Promise<Readonly<Record<string, number>>>;
+  createPlace(tripId: number, input: TrekPlaceInput, categoryId: number | null): Promise<number>;
+  assign(tripId: number, dayId: number, placeId: number, notes: string | null): Promise<void>;
+  createNote(tripId: number, dayId: number, note: NoteInput): Promise<void>;
+  createFlight(tripId: number, input: TrekFlightInput): Promise<void>;
+  attachFile(tripId: number, file: PhotoFile, placeId: number | null, description: string | null): Promise<void>;
+  setMeta(tripId: number, key: string, value: string): Promise<void>;
+}
+
+export interface NoteInput {
+  readonly text: string;
+  readonly body: string | null;
+  readonly sortOrder: number;
+}
+
+export class RateLimitedError extends Error {
+  override readonly name = 'RateLimitedError';
+}
+
+export const META_NOL_TRIP_ID = 'nol_trip_id';
+export const META_IMPORT_STATUS = 'nol_import_status';
+
+/** 초당 20회 제한 아래로 */
+const DEFAULT_MIN_GAP_MS = 60;
+const RATE_LIMIT_TEXT = 'rate limit exceeded';
+const FIRST_DAY_NUMBER = 1;
+
+const IdSchema = z.looseObject({ id: z.number() });
+const DaySchema = z.looseObject({ id: z.number(), day_number: z.number().nullish() });
+const CategorySchema = z.looseObject({ id: z.number(), name: z.string() });
+
+/** 값이 null·undefined 인 필드는 빼고 보낸다 (TREK 이 null 을 받지 않는 필드가 있다). */
+const withoutEmpty = (input: Readonly<Record<string, unknown>>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(input).filter((entry) => entry[1] !== null && entry[1] !== undefined));
+
+const sleep = async (ms: number): Promise<void> => {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+};
+
+const isRateLimited = (error: unknown): boolean =>
+  error instanceof Error && error.message.toLowerCase().includes(RATE_LIMIT_TEXT);
+
+export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: number } = {}): TrekWriter {
+  const minGapMs = opts.minGapMs ?? DEFAULT_MIN_GAP_MS;
+  // 마지막 호출 시각. 이 창구 하나가 한 요청 안의 ctx 호출을 모두 거치므로 여기서 간격을 잰다.
+  const gate = { lastAt: 0 };
+
+  const call = async <T>(run: () => Promise<T>): Promise<T> => {
+    const wait = gate.lastAt + minGapMs - Date.now();
+    if (wait > 0) await sleep(wait);
+    gate.lastAt = Date.now();
+    try {
+      return await run();
+    } catch (error) {
+      throw isRateLimited(error) ? new RateLimitedError(error instanceof Error ? error.message : String(error)) : error;
+    }
+  };
+
+  return {
+    async createTrip(input, dayCount) {
+      const dated = input.start_date !== null && input.end_date !== null;
+      const trip = await call(() =>
+        ctx.trips.create({
+          title: input.title,
+          description: input.description,
+          ...(dated ? { start_date: input.start_date ?? undefined, end_date: input.end_date ?? undefined } : { day_count: dayCount }),
+        }),
+      );
+      return IdSchema.parse(trip).id;
+    },
+
+    async tripExists(tripId) {
+      try {
+        return (await call(() => ctx.trips.getById(tripId))) !== null;
+      } catch (error) {
+        // 지워졌거나 접근할 수 없는 여행은 "없음" 이다. 호출 제한만은 그대로 알린다.
+        if (error instanceof RateLimitedError) throw error;
+        return false;
+      }
+    },
+
+    async dayIds(tripId) {
+      const days = z.array(DaySchema).parse(await call(() => ctx.trips.getDays(tripId)));
+      return Object.fromEntries(days.map((day, index) => [String(day.day_number ?? index + FIRST_DAY_NUMBER), day.id]));
+    },
+
+    async categoryIds() {
+      const categories = z.array(CategorySchema).parse(await call(() => ctx.categories.list()));
+      return Object.fromEntries(categories.map((category) => [category.name, category.id]));
+    },
+
+    async createPlace(tripId, input, categoryId) {
+      const place = await call(() => ctx.places.create(tripId, withoutEmpty({ ...input, category_id: categoryId })));
+      return IdSchema.parse(place).id;
+    },
+
+    async assign(tripId, dayId, placeId, notes) {
+      await call(() => ctx.itinerary.assign(tripId, dayId, placeId, notes));
+    },
+
+    async createNote(tripId, dayId, note) {
+      // TREK 날짜 메모는 text 가 제목, time 이 본문이다.
+      await call(() =>
+        ctx.daynotes.create(tripId, dayId, withoutEmpty({ text: note.text, time: note.body, sort_order: note.sortOrder })),
+      );
+    },
+
+    async createFlight(tripId, input) {
+      await call(() => ctx.reservations.create(tripId, withoutEmpty({ ...input })));
+    },
+
+    async attachFile(tripId, file, placeId, description) {
+      await call(() =>
+        ctx.files.create(tripId, {
+          name: file.name,
+          content_base64: file.contentBase64,
+          mimetype: file.mimetype,
+          ...(description ? { description } : {}),
+          ...(placeId !== null ? { place_id: placeId } : {}),
+        }),
+      );
+    },
+
+    async setMeta(tripId, key, value) {
+      await call(() => ctx.meta.set('trip', tripId, key, value));
+    },
+  };
+}
