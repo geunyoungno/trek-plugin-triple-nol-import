@@ -1,6 +1,6 @@
 import { definePlugin, type PluginContext, type PluginRequest, type PluginResponse } from 'trek-plugin-sdk';
 import { z } from 'zod';
-import { toOperations } from '../import/ops';
+import { toOperations, type PhotoSource } from '../import/ops';
 import { fetchPhoto } from '../import/photo';
 import { runStep, STEP_BUDGET } from '../import/step';
 import {
@@ -18,6 +18,15 @@ import { isRateLimitError, META_IMPORT_STATUS, META_NOL_TRIP_ID, trekWriterFrom,
 import { createNolClient, NolAuthError, NolBlockedError, NolResponseError, TripSummarySchema } from '../nol/client';
 import { hasSession, normalizeCookie, parseCookie } from '../nol/cookie';
 import { buildImportPlan } from '../trek/plan';
+import type { NolTrip } from '../nol/parse';
+import {
+  dropExpiredUploads,
+  finishUpload,
+  migrateUploads,
+  saveChunk,
+  uploadedTrip,
+  UploadError,
+} from '../import/upload';
 
 // TREK 이 불러오는 플러그인 진입점. 사용자가 Settings → Plugins 에 넣어 둔 본인의 쿠키로
 // 야놀자에서 본인의 여행을 조회하고, 고른 여행을 TREK 으로 가져온다. 쿠키는 TREK 이 암호화해 보관하고,
@@ -56,6 +65,9 @@ const ErrorCode = {
   NoJob: 'no_job',
   Busy: 'busy',
   TooSlow: 'too_slow',
+  BadUpload: 'bad_upload',
+  BadFile: 'bad_file',
+  Incomplete: 'incomplete',
   Unknown: 'unknown',
 } as const;
 type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -96,6 +108,7 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 const failFrom = (error: unknown, suffix = ''): PluginResponse => {
   const message = `${messageOf(error)}${suffix}`;
   if (isRateLimitError(error)) return softFail(ErrorCode.Busy, { message });
+  if (error instanceof UploadError) return softFail(ErrorCode.BadUpload, { message });
   const known = ERROR_RESPONSES.find(([errorClass]) => error instanceof errorClass);
   return known ? fail(known[1], known[2], message) : fail(HTTP_BAD_GATEWAY, ErrorCode.Unknown, message);
 };
@@ -120,7 +133,24 @@ const cookieProblem = (cookie: string): PluginResponse | null => {
   return null;
 };
 
-const StartBodySchema = z.object({ trip: TripSummarySchema });
+/** 쿠키로 야놀자에서 바로 가져오기 { trip } 또는 올린 zip 에서 가져오기 { source: 'file', uploadId, tripId } */
+const StartBodySchema = z.union([
+  z.object({ trip: TripSummarySchema }),
+  z.object({ source: z.literal('file'), uploadId: z.string().min(1), tripId: z.string().min(1) }),
+]);
+const ChunkBodySchema = z.object({
+  uploadId: z.string().min(1),
+  index: z.number().int(),
+  total: z.number().int(),
+  data: z.string(),
+});
+const FinishBodySchema = z.object({ uploadId: z.string().min(1) });
+
+/** 가져올 여행과, 그 사진을 어디서 얻는지 */
+interface TripSource {
+  readonly trip: NolTrip;
+  readonly photoSource: PhotoSource;
+}
 const StepBodySchema = z.object({ jobId: z.string().min(1) });
 
 export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlugin> {
@@ -151,20 +181,19 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
   const startImport = async (
     ctx: PluginContext,
     job: JobSummary,
-    cookie: string,
-    trip: z.infer<typeof TripSummarySchema>,
     startedAt: number,
+    load: () => Promise<TripSource>,
   ): Promise<PluginResponse> => {
     const writer = writerFor(ctx);
     const created: { tripId: number | null } = { tripId: null };
     try {
-      const client = await nolClient(ctx, cookie, deps.nolDelayMs ?? IMPORT_NOL_DELAY_MS);
-      const plan = buildImportPlan(await client.getTrip(trip));
+      const source = await load();
+      const plan = buildImportPlan(source.trip);
       if (now() - startedAt > START_DEADLINE_MS) {
         // 여기서 여행을 만들면 라우트가 끊겨 반쯤 만들어진 여행이 남을 수 있다. 만들지 않고 알린다.
         await dropJob(ctx, job.id);
         return softFail(ErrorCode.TooSlow, {
-          message: `${trip.title}: 야놀자에서 일정을 받는 데 시간이 오래 걸려 여행을 만들지 않았습니다. 다시 시도해 주세요.`,
+          message: `${job.title}: 야놀자에서 일정을 받는 데 시간이 오래 걸려 여행을 만들지 않았습니다. 다시 시도해 주세요.`,
         });
       }
       created.tripId = await writer.createTrip(plan.trip, plan.days.length);
@@ -172,7 +201,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
       const dayIds = await writer.dayIds(tripId);
       const categoryIds = await writer.categoryIds();
       const tagIds = await writer.tagIds(plan.places.flatMap((place) => place.tags));
-      const ops = toOperations(plan, tagIds);
+      const ops = toOperations(plan, tagIds, source.photoSource);
       await startJob(ctx, job.id, { tripId, ops, skipped: plan.skipped, dayIds, categoryIds, now: now() });
       await writer.setMeta(tripId, META_NOL_TRIP_ID, plan.nolTripId);
       await writer.setMeta(tripId, META_IMPORT_STATUS, 'in_progress');
@@ -191,6 +220,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
   return definePlugin({
     async onLoad(ctx) {
       await migrateJobs(use(ctx));
+      await migrateUploads(use(ctx));
     },
 
     async deleteUserData({ userId }, ctx) {
@@ -270,15 +300,73 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
           return withUser(req, async (userId) => {
             const body = StartBodySchema.safeParse(req.body);
             if (!body.success) return fail(HTTP_BAD_REQUEST, ErrorCode.BadRequest, '가져올 여행 정보가 없습니다.');
-            const cookie = await readCookie(ctx);
-            const problem = cookieProblem(cookie);
-            if (problem) return problem;
+            const startedAt = now();
             try {
+              if ('source' in body.data) {
+                // 올린 zip 에서: 쿠키도, 야놀자 요청도 쓰지 않는다.
+                const uploaded = await uploadedTrip(ctx, userId, body.data.uploadId, body.data.tripId);
+                if (!uploaded) {
+                  return softFail(ErrorCode.BadFile, { message: '올린 파일에서 그 여행을 찾지 못했습니다. 파일을 다시 올려 주세요.' });
+                }
+                const { uploadId } = body.data;
+                const claimed = await claimJob(ctx, userId, uploaded.trip.id, uploaded.trip.title ?? uploaded.trip.id, now());
+                if (!claimed.created) return softFail(ErrorCode.AlreadyImported, { job: claimed.job });
+                return await startImport(ctx, claimed.job, startedAt, async () => ({
+                  trip: uploaded.trip,
+                  photoSource: uploaded.withPhotos ? { kind: 'upload', uploadId } : { kind: 'none' },
+                }));
+              }
               const { trip } = body.data;
-              const startedAt = now();
+              const cookie = await readCookie(ctx);
+              const problem = cookieProblem(cookie);
+              if (problem) return problem;
               const claimed = await claimJob(ctx, userId, trip.id, trip.title, now());
               if (!claimed.created) return softFail(ErrorCode.AlreadyImported, { job: claimed.job });
-              return await startImport(ctx, claimed.job, cookie, trip, startedAt);
+              return await startImport(ctx, claimed.job, startedAt, async () => {
+                const client = await nolClient(ctx, cookie, deps.nolDelayMs ?? IMPORT_NOL_DELAY_MS);
+                return { trip: await client.getTrip(trip), photoSource: { kind: 'fetch' } };
+              });
+            } catch (error) {
+              return failFrom(error);
+            }
+          });
+        },
+      },
+      {
+        // 파일로 가져오기 1: zip 을 base64 조각으로 받는다 (요청 본문 100KB 제한).
+        method: 'POST',
+        path: '/upload/chunk',
+        auth: true,
+        async handler(req, rawCtx): Promise<PluginResponse> {
+          const ctx = use(rawCtx);
+          return withUser(req, async (userId) => {
+            const body = ChunkBodySchema.safeParse(req.body);
+            if (!body.success) return softFail(ErrorCode.BadUpload, { message: '파일 조각의 모양이 다릅니다.' });
+            try {
+              await saveChunk(ctx, userId, { id: body.data.uploadId, ...body.data }, now());
+              return respond(HTTP_OK, { ok: true });
+            } catch (error) {
+              return failFrom(error);
+            }
+          });
+        },
+      },
+      {
+        // 파일로 가져오기 2: 조각을 이어 붙여 풀고, 들어 있는 여행 목록을 준다.
+        method: 'POST',
+        path: '/upload/finish',
+        auth: true,
+        async handler(req, rawCtx): Promise<PluginResponse> {
+          const ctx = use(rawCtx);
+          return withUser(req, async (userId) => {
+            const body = FinishBodySchema.safeParse(req.body);
+            if (!body.success) return softFail(ErrorCode.BadUpload, { message: '올린 파일을 찾지 못했습니다.' });
+            try {
+              await dropExpiredUploads(ctx, now());
+              const result = await finishUpload(ctx, userId, body.data.uploadId);
+              if (result.kind === 'incomplete') return softFail(ErrorCode.Incomplete, { missing: result.missing });
+              if (result.kind === 'invalid') return softFail(ErrorCode.BadFile, { message: result.message });
+              return respond(HTTP_OK, { ok: true, withPhotos: result.withPhotos, trips: result.trips });
             } catch (error) {
               return failFrom(error);
             }

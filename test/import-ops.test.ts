@@ -73,6 +73,17 @@ describe('toOperations', () => {
     });
   });
 
+  test.each([
+    { source: { kind: 'fetch' } as const, photos: DANANG_PHOTOS, uploadId: undefined },
+    { source: { kind: 'upload', uploadId: 'up-1' } as const, photos: DANANG_PHOTOS, uploadId: 'up-1' },
+    { source: { kind: 'none' } as const, photos: 0, uploadId: undefined },
+  ])('사진 출처 $source.kind: 사진 작업 $photos 개', ({ source, photos, uploadId }) => {
+    const ops = toOperations(buildImportPlan(tripFrom('danang-day1.json')), {}, source);
+    const photoOps = ops.filter((op) => op.kind === 'photo');
+    expect(photoOps).toHaveLength(photos);
+    expect(photoOps.every((op) => op.kind === 'photo' && op.uploadId === uploadId)).toBe(true);
+  });
+
   test('장소 작업은 TREK 에 보낼 값과 분류를 품는다', () => {
     expect(opsOf('danang-day1.json').find((op) => op.kind === 'place' && op.input.name === '한시장')).toMatchObject({
       kind: 'place',

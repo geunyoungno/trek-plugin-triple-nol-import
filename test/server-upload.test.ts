@@ -1,0 +1,171 @@
+import { createMockHost } from 'trek-plugin-sdk/testing';
+import type { PluginContext } from 'trek-plugin-sdk';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { z } from 'zod';
+import { buildBundle, photoUrlsOf } from '../src/archive/bundle';
+import type { PhotoFile } from '../src/import/photo';
+import { claimJob } from '../src/import/store';
+import { MAX_CHUNK_CHARS } from '../src/import/upload';
+import { createPlugin } from '../src/server/index';
+import { fakeTrip } from './helpers/fake-trips';
+import { IMPORT_GRANTS } from './helpers/grants';
+import { sqliteDb } from './helpers/sqlite-db';
+
+// 쿠키 없이, 내보내기 zip 을 올려 가져온다.
+
+const ME = 1;
+const DAY_ID = 10;
+const HTTP_OK = 200;
+const MAX_STEPS = 50;
+const UPLOAD_ID = '6fc766a0-d735-479c-800e-f9139cd87213';
+const PIECES = 3;
+const SECOND = 1;
+const DEFAULT_CATEGORIES = ['Hotel', 'Restaurant', 'Attraction', 'Shopping', 'Transport', 'Activity', 'Bar/Cafe', 'Beach', 'Nature', 'Other'];
+
+const danang = fakeTrip('danang-day1.json');
+const urls = photoUrlsOf(danang);
+const photo = (index: number): PhotoFile => ({
+  name: `photo-${index}.jpg`,
+  mimetype: 'image/jpeg',
+  contentBase64: Buffer.from(`jpeg-${index}`).toString('base64'),
+});
+
+/** 사진은 주어진 주소만 넣는다 */
+const zipText = (photoUrls: readonly string[]): string =>
+  buildBundle(
+    [{ trip: danang, photos: Object.fromEntries(photoUrls.map((url, index) => [url, photo(index)])) }],
+    '2026-11-23T00:00:00.000Z',
+  ).toString('base64');
+
+const split = (text: string, pieces: number): readonly string[] => {
+  const size = Math.ceil(text.length / pieces);
+  return Array.from({ length: pieces }, (_, index) => text.slice(index * size, (index + 1) * size));
+};
+
+const BodySchema = z.looseObject({
+  ok: z.boolean(),
+  code: z.string().optional(),
+  withPhotos: z.boolean().optional(),
+  trips: z.array(z.looseObject({ id: z.string() })).optional(),
+  missing: z.array(z.number()).optional(),
+  job: z.looseObject({ id: z.string(), status: z.string() }).optional(),
+  skipped: z.array(z.looseObject({ type: z.string(), reason: z.string() })).optional(),
+});
+type Body = z.infer<typeof BodySchema>;
+
+interface TripFixture {
+  members: number[];
+  data?: unknown;
+  places?: unknown[];
+  files?: unknown[];
+}
+
+describe('파일로 가져오기', () => {
+  const state: {
+    trips: Record<number, TripFixture>;
+    ctx: PluginContext;
+    route: (path: string, body?: unknown) => Promise<Body>;
+  } = { trips: {}, ctx: createMockHost().ctx, route: async () => ({ ok: false }) };
+
+  beforeEach(async () => {
+    const trips: Record<number, TripFixture> = {};
+    const db = sqliteDb();
+    const wrapCtx = (ctx: PluginContext): PluginContext => ({
+      ...ctx,
+      db,
+      trips: { ...ctx.trips, getDays: async () => [{ id: DAY_ID, day_number: 1 }] },
+      categories: { list: async () => DEFAULT_CATEGORIES.map((name, index) => ({ id: index + 1, name })) },
+    });
+    // 쿠키 설정 없이 (userSettings 비움)
+    const host = createMockHost({ grants: [...IMPORT_GRANTS], actingUserId: ME, trips, tags: [] });
+    const fetchMustNotRun: typeof fetch = async () => {
+      throw new Error('파일로 가져올 때는 바깥에 요청하지 않는다');
+    };
+    const driver = host.run(createPlugin({ fetch: fetchMustNotRun, minGapMs: 0, wrapCtx }));
+    await driver.load();
+    state.trips = trips;
+    state.ctx = wrapCtx(host.ctx);
+    state.route = async (routePath, body) => {
+      const response = await driver.route({ method: 'POST', path: routePath }, { body: body ?? null });
+      expect(response.status).toBe(HTTP_OK);
+      return BodySchema.parse(JSON.parse(String(response.body)));
+    };
+  });
+
+  const upload = async (text: string, skip: readonly number[] = []): Promise<void> => {
+    const pieces = split(text, PIECES);
+    await pieces.reduce(async (previous, data, index) => {
+      await previous;
+      if (skip.includes(index)) return;
+      expect(await state.route('/upload/chunk', { uploadId: UPLOAD_ID, index, total: pieces.length, data })).toEqual({ ok: true });
+    }, Promise.resolve());
+  };
+
+  const importAll = async (): Promise<Body> => {
+    const started = await state.route('/import/start', { source: 'file', uploadId: UPLOAD_ID, tripId: danang.id });
+    expect(started).toMatchObject({ ok: true });
+    const step = async (left: number): Promise<Body> => {
+      const body = await state.route('/import/step', { jobId: started.job?.id });
+      return body.job?.status === 'done' || left <= 1 ? body : step(left - 1);
+    };
+    return step(MAX_STEPS);
+  };
+
+  const onlyTrip = (): TripFixture => {
+    const [trip] = Object.values(state.trips);
+    if (!trip) throw new Error('여행이 만들어지지 않았다');
+    return trip;
+  };
+
+  test('사진 없는 zip: 올리고 → finish → 가져오기, 사진은 붙지 않는다', async () => {
+    await upload(zipText([]));
+    expect(await state.route('/upload/finish', { uploadId: UPLOAD_ID })).toMatchObject({
+      ok: true,
+      withPhotos: false,
+      trips: [{ id: danang.id }],
+    });
+    expect(await importAll()).toMatchObject({ ok: true, job: { status: 'done' } });
+    expect(onlyTrip().places?.length).toBeGreaterThan(0);
+    expect(onlyTrip().files ?? []).toHaveLength(0);
+  });
+
+  test('사진 있는 zip: 올린 사진이 붙는다', async () => {
+    await upload(zipText(urls));
+    await state.route('/upload/finish', { uploadId: UPLOAD_ID });
+    await importAll();
+    expect(onlyTrip().files).toHaveLength(urls.length);
+  });
+
+  test('zip 에 없는 사진은 건너뛴 목록으로', async () => {
+    await upload(zipText(urls.slice(SECOND)));
+    await state.route('/upload/finish', { uploadId: UPLOAD_ID });
+    const done = await importAll();
+    expect(done.skipped).toEqual([expect.objectContaining({ type: 'PHOTO', reason: '사진: 파일에 없음' })]);
+  });
+
+  test('쿠키로 이미 가져온 여행을 파일로 start 하면 already_imported', async () => {
+    await upload(zipText([]));
+    await state.route('/upload/finish', { uploadId: UPLOAD_ID });
+    await claimJob(state.ctx, ME, danang.id, danang.title ?? '', Date.now());
+    expect(await state.route('/import/start', { source: 'file', uploadId: UPLOAD_ID, tripId: danang.id })).toMatchObject({
+      ok: false,
+      code: 'already_imported',
+    });
+  });
+
+  test('조각이 빠진 채 finish 하면 incomplete', async () => {
+    await upload(zipText([]), [SECOND]);
+    expect(await state.route('/upload/finish', { uploadId: UPLOAD_ID })).toEqual({ ok: false, code: 'incomplete', missing: [SECOND] });
+  });
+
+  test('zip 이 아니면 bad_file', async () => {
+    await upload(Buffer.from('not a zip').toString('base64'));
+    expect(await state.route('/upload/finish', { uploadId: UPLOAD_ID })).toMatchObject({ ok: false, code: 'bad_file' });
+  });
+
+  test('조각이 너무 크면 bad_upload', async () => {
+    expect(
+      await state.route('/upload/chunk', { uploadId: UPLOAD_ID, index: 0, total: 1, data: 'A'.repeat(MAX_CHUNK_CHARS + 1) }),
+    ).toMatchObject({ ok: false, code: 'bad_upload' });
+  });
+});

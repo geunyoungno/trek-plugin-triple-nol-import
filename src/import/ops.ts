@@ -28,7 +28,14 @@ export type ImportOp =
   /** 숙박 구간. 배치 뒤에 만든다 — TREK 이 첫날에 숙소를 스스로 배치하는데, 이미 배치돼 있으면 건너뛰기 때문이다. */
   | { readonly kind: 'stay'; readonly placeKey: string; readonly firstDay: number; readonly lastDay: number }
   | { readonly kind: 'flight'; readonly input: TrekFlightInput }
-  | { readonly kind: 'photo'; readonly url: string; readonly placeKey: string | null; readonly description: string | null }
+  | {
+      readonly kind: 'photo';
+      readonly url: string;
+      readonly placeKey: string | null;
+      readonly description: string | null;
+      /** 있으면 사진 주소에서 받지 않고 그 업로드(zip)에 든 사진을 쓴다 */
+      readonly uploadId?: string;
+    }
   | { readonly kind: 'finish' };
 
 const nullableText = z.string().nullable();
@@ -84,7 +91,13 @@ export const ImportOpSchema: z.ZodType<ImportOp> = z.discriminatedUnion('kind', 
   z.object({ kind: z.literal('note'), day: z.number(), text: z.string(), body: nullableText, sortOrder: z.number() }),
   z.object({ kind: z.literal('stay'), placeKey: z.string(), firstDay: z.number(), lastDay: z.number() }),
   z.object({ kind: z.literal('flight'), input: FlightInputSchema }),
-  z.object({ kind: z.literal('photo'), url: z.string(), placeKey: nullableText, description: nullableText }),
+  z.object({
+    kind: z.literal('photo'),
+    url: z.string(),
+    placeKey: nullableText,
+    description: nullableText,
+    uploadId: z.string().optional(),
+  }),
   z.object({ kind: z.literal('finish') }),
 ]);
 
@@ -95,8 +108,26 @@ const dayOp =
       ? { kind: 'assign', day, placeKey: item.placeKey, notes: item.notes }
       : { kind: 'note', day, text: item.text, body: item.body, sortOrder: item.sortOrder };
 
+/** 사진을 어디서 가져오는지: 사진 주소에서 받기 / 올린 zip 에서 꺼내기 / 붙이지 않기 (사진 없이 만든 zip) */
+export type PhotoSource = { readonly kind: 'fetch' } | { readonly kind: 'upload'; readonly uploadId: string } | { readonly kind: 'none' };
+
+const photoOps = (plan: TrekImportPlan, source: PhotoSource): readonly ImportOp[] =>
+  source.kind === 'none'
+    ? []
+    : plan.photos.map((photo): ImportOp => ({
+        kind: 'photo',
+        url: photo.url,
+        placeKey: photo.placeKey,
+        description: photo.description,
+        ...(source.kind === 'upload' ? { uploadId: source.uploadId } : {}),
+      }));
+
 /** tagIds: 태그 이름 → TREK 태그 id. 없는 이름은 붙이지 않는다. */
-export function toOperations(plan: TrekImportPlan, tagIds: Readonly<Record<string, number>> = {}): readonly ImportOp[] {
+export function toOperations(
+  plan: TrekImportPlan,
+  tagIds: Readonly<Record<string, number>> = {},
+  photoSource: PhotoSource = { kind: 'fetch' },
+): readonly ImportOp[] {
   return [
     ...plan.places.map((place): ImportOp => ({
       kind: 'place',
@@ -113,12 +144,7 @@ export function toOperations(plan: TrekImportPlan, tagIds: Readonly<Record<strin
       lastDay: stay.lastDay,
     })),
     ...plan.flights.map((input: TrekFlightInput): ImportOp => ({ kind: 'flight', input })),
-    ...plan.photos.map((photo): ImportOp => ({
-      kind: 'photo',
-      url: photo.url,
-      placeKey: photo.placeKey,
-      description: photo.description,
-    })),
+    ...photoOps(plan, photoSource),
     { kind: 'finish' },
   ];
 }

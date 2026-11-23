@@ -1,7 +1,8 @@
 import type { PluginContext } from 'trek-plugin-sdk';
 import type { SkippedItem } from '../trek/plan';
 import type { ImportOp } from './ops';
-import { fetchPhoto, PhotoSkipError } from './photo';
+import { fetchPhoto, PhotoSkipError, type PhotoFile } from './photo';
+import { uploadedPhoto } from './upload';
 import { acquireLease, loadJob, recordOp, releaseLease, type ImportJob, type JobSummary, type OpRecord } from './store';
 import { isRateLimitError, META_IMPORT_STATUS, RateLimitedError, type TrekWriter } from './writer';
 
@@ -56,7 +57,17 @@ interface OpResult {
 interface Deps {
   readonly writer: TrekWriter;
   readonly getPhoto: typeof fetchPhoto;
+  /** 올린 zip 에 든 사진 (없으면 null) */
+  readonly getUploadedPhoto: (uploadId: string, url: string) => Promise<PhotoFile | null>;
 }
+
+/** zip 에 매핑된 사진 파일이 빠져 있을 때 */
+const MISSING_IN_FILE = '파일에 없음';
+
+const requirePhoto = (photo: PhotoFile | null): PhotoFile => {
+  if (!photo) throw new PhotoSkipError(MISSING_IN_FILE);
+  return photo;
+};
 
 type OpOf<TKind extends ImportOp['kind']> = Extract<ImportOp, { kind: TKind }>;
 type Handlers = { readonly [TKind in ImportOp['kind']]: (op: OpOf<TKind>, state: RunState, deps: Deps) => Promise<OpResult> };
@@ -121,9 +132,9 @@ const HANDLERS: Handlers = {
     await writer.createFlight(tripIdOf(state), op.input);
     return {};
   },
-  photo: async (op, state, { writer, getPhoto }) => {
+  photo: async (op, state, { writer, getPhoto, getUploadedPhoto }) => {
     try {
-      const file = await getPhoto(op.url, state.cursor);
+      const file = op.uploadId ? requirePhoto(await getUploadedPhoto(op.uploadId, op.url)) : await getPhoto(op.url, state.cursor);
       const placeId = op.placeKey === null ? null : (state.placeIds[op.placeKey] ?? null);
       await writer.attachFile(tripIdOf(state), file, placeId, op.description);
       return {};
@@ -251,7 +262,9 @@ export async function runStep(
       error: job.error,
       ran: 0,
     };
-    return { kind: 'ran', job: summaryOf(await runOps(ctx, initial, { writer, getPhoto }, budget, startedAt)) };
+    const getUploadedPhoto = async (uploadId: string, url: string): Promise<PhotoFile | null> =>
+      uploadedPhoto(ctx, userId, uploadId, url);
+    return { kind: 'ran', job: summaryOf(await runOps(ctx, initial, { writer, getPhoto, getUploadedPhoto }, budget, startedAt)) };
   } finally {
     // 잠금 풀기가 실패해도 LEASE_MS 가 지나면 풀린다.
     await releaseLease(ctx, jobId, lease).catch(() => undefined);
