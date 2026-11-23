@@ -35,6 +35,8 @@
     // /import/start 뒤에 /import/step 을 끝날 때까지 되풀이해 부른다.
     var STEP_PAUSE_MS = 300;
     var BUSY_PAUSE_MS = 1000;
+    // 서버가 계속 바쁘다고 하면(호출 제한·다른 탭이 실행 중) 이만큼만 기다리고 멈춘다. 약 30초.
+    var MAX_BUSY_RETRIES = 30;
     var STATUS_LABEL = { done: '가져옴', running: '진행 중', failed: '실패', creating: '시작 중' };
 
     var statusEl = document.getElementById('status');
@@ -131,11 +133,21 @@
       return card;
     }
 
-    // step 을 끝날 때까지 되풀이한다. 서버가 바쁘다고 하면 조금 쉬었다가 다시.
+    // step 을 끝날 때까지 되풀이한다. 서버가 바쁘다고 하면 조금 쉬었다가 다시, 너무 오래면 멈춘다.
     async function runSteps(r, jobId) {
+      var busyRetries = 0;
       for (;;) {
         var res = await trek.invoke('/import/step', { method: 'POST', body: { jobId: jobId } });
-        if (!res.ok && res.code === 'busy') { await sleep(BUSY_PAUSE_MS); continue; }
+        if (!res.ok && res.code === 'busy') {
+          busyRetries += 1;
+          if (busyRetries > MAX_BUSY_RETRIES) {
+            trek.notify('info', r.trip.title + ': 서버가 계속 바쁩니다. 잠시 뒤 "이어 하기" 를 눌러 주세요.');
+            return;
+          }
+          await sleep(BUSY_PAUSE_MS);
+          continue;
+        }
+        busyRetries = 0;
         if (!res.ok) { trek.notify('error', res.code === 'no_job' ? '가져오기 작업을 찾지 못했습니다.' : (res.message || res.code)); return; }
         showJob(r, res.job);
         if (res.job.status === 'done' || res.job.status === 'failed') {
