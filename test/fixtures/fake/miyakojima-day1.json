@@ -1,0 +1,1470 @@
+{
+  "pageProps": {
+    "tripId": "44444444-4444-7444-8444-444444444444",
+    "day": 1,
+    "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+    "tripStage": "TRIP_STAGE_POST",
+    "isSharedPlan": false,
+    "__APOLLO_CACHE__": {
+      "GeneralTripGeotagStyle:2708bb5e-4e15-4358-8ba3-4d3003a60285": {
+        "__typename": "GeneralTripGeotagStyle",
+        "countryCode": "JP",
+        "featuredNames": [
+          "오키나와"
+        ],
+        "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+        "names": {
+          "__typename": "GeneralTripGeotagStyleName",
+          "en": "Okinawa",
+          "ko": "오키나와",
+          "local": ""
+        },
+        "media": {
+          "__typename": "GeneralTripGeotagMedia",
+          "backgroundImage": {
+            "__typename": "GeneralTripMediaSource",
+            "sizes": {
+              "__typename": "GeneralTripMediaSize",
+              "small_square": {
+                "__typename": "GeneralTripMediaImgUrl",
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/517cfef7-71d5-40f1-b8d5-0ce53de135c5.jpeg"
+              }
+            }
+          }
+        }
+      },
+      "GeneralTripGeotag:2708bb5e-4e15-4358-8ba3-4d3003a60285": {
+        "__typename": "GeneralTripGeotag",
+        "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+        "type": "triple-region"
+      },
+      "GeneralTrip:44444444-4444-7444-8444-444444444444": {
+        "__typename": "GeneralTrip",
+        "id": "44444444-4444-7444-8444-444444444444",
+        "title": "미야코지마 여행",
+        "isMigrated": true,
+        "dateInterval": 69,
+        "localEndDate": "2033-09-19",
+        "localStartDate": "2033-09-16",
+        "deleted": false,
+        "geotagStyles": [
+          {
+            "__ref": "GeneralTripGeotagStyle:2708bb5e-4e15-4358-8ba3-4d3003a60285"
+          }
+        ],
+        "geotags": [
+          {
+            "__ref": "GeneralTripGeotag:2708bb5e-4e15-4358-8ba3-4d3003a60285"
+          }
+        ],
+        "timezone": "Asia/Seoul",
+        "userId": "0",
+        "companions": [
+          "0"
+        ]
+      },
+      "FlightSchedule:44444444-0000-7000-8000-000000000001": {
+        "__typename": "FlightSchedule",
+        "id": "44444444-0000-7000-8000-000000000001",
+        "airline": {
+          "__typename": "Airline",
+          "nameKo": "진에어",
+          "nameEn": "Jin Air"
+        },
+        "orderId": null,
+        "departure": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "ICN",
+            "cityNameKo": "서울",
+            "cityNameEn": "Seoul",
+            "airportName": "인천국제공항(ICN)",
+            "nameKo": "인천국제공항",
+            "nameEn": "Incheon International Airport"
+          },
+          "schedule": "2033-09-16T08:25:00.000Z",
+          "scheduleDate": "2033-09-16",
+          "scheduleTime": "08:25",
+          "terminal": "2"
+        },
+        "arrival": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "SHI",
+            "cityNameKo": "미야코",
+            "cityNameEn": "Miyako",
+            "airportName": "시모지시마 공항(SHI)",
+            "nameKo": "시모지시마 공항",
+            "nameEn": "Shimojishima Airport"
+          },
+          "schedule": "2033-09-16T11:00:00.000Z",
+          "scheduleDate": "2033-09-16",
+          "scheduleTime": "11:00",
+          "terminal": null
+        },
+        "flightName": "LJ1001",
+        "flightDuration": "PT2H35M"
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000002\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000002",
+        "day": 1,
+        "type": "FLIGHT",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": null,
+        "flightSchedule": {
+          "__ref": "FlightSchedule:44444444-0000-7000-8000-000000000001"
+        },
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 41,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000003\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000003",
+        "day": 1,
+        "type": "MEMO",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 1",
+        "memoImages": [],
+        "order": 42,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:6c972634-846c-4ddd-bddb-fd12c0882265": {
+        "__typename": "Poi",
+        "id": "6c972634-846c-4ddd-bddb-fd12c0882265",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.1494787,
+              24.829199
+            ]
+          },
+          "image": null,
+          "comment": "일본 내 지역과 여러 국가를 오가는 항공편이 마련된 깔끔한 시설의 공항",
+          "names": {
+            "ko": "시모지시마 공항",
+            "en": "Shimojishima Airport",
+            "local": "下地島空港",
+            "primary": "시모지시마 공항"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": null
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 8,
+          "reviewsRating": 4.4
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": null
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-city",
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000004\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000004",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:6c972634-846c-4ddd-bddb-fd12c0882265"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 43,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "TripCustomPoi:44444444-0000-7000-8000-000000000005": {
+        "__typename": "TripCustomPoi",
+        "id": "44444444-0000-7000-8000-000000000005",
+        "customPoiHasCategory": false,
+        "title": "샘플 장소 1",
+        "type": "attraction",
+        "source": {
+          "__typename": "TripCustomPoiSource",
+          "geolocation": {
+            "__typename": "TripCustomPoiGeoLocation",
+            "type": "Point",
+            "coordinates": [
+              125.18,
+              24.82
+            ]
+          },
+          "names": {
+            "__typename": "TripCustomPoiNames",
+            "en": "Sample Place 1",
+            "ko": "샘플 장소 1",
+            "local": "Sample Place 1"
+          }
+        }
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000006\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000006",
+        "day": 1,
+        "type": "CUSTOM_POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 44,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": {
+          "__ref": "TripCustomPoi:44444444-0000-7000-8000-000000000005"
+        }
+      },
+      "TripCustomPoi:44444444-0000-7000-8000-000000000007": {
+        "__typename": "TripCustomPoi",
+        "id": "44444444-0000-7000-8000-000000000007",
+        "customPoiHasCategory": true,
+        "title": "샘플 장소 2",
+        "type": "restaurant",
+        "source": {
+          "__typename": "TripCustomPoiSource",
+          "geolocation": {
+            "__typename": "TripCustomPoiGeoLocation",
+            "type": "Point",
+            "coordinates": [
+              125.16,
+              24.83
+            ]
+          },
+          "names": {
+            "__typename": "TripCustomPoiNames",
+            "en": "Sample Place 2",
+            "ko": "샘플 장소 2",
+            "local": "Sample Place 2"
+          }
+        }
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000008\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000008",
+        "day": 1,
+        "type": "CUSTOM_POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 45,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": {
+          "__ref": "TripCustomPoi:44444444-0000-7000-8000-000000000007"
+        }
+      },
+      "Poi:ff96741c-a6dc-4776-85ae-08afc61cb4e3": {
+        "__typename": "Poi",
+        "id": "ff96741c-a6dc-4776-85ae-08afc61cb4e3",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.140722,
+              24.842318
+            ]
+          },
+          "image": {
+            "cloudinaryId": "e06d59ab-e44a-47b7-94d6-ba972b31149e",
+            "id": "9982e971-85e6-44e0-b9cc-3c743034694b",
+            "type": "image",
+            "source": {},
+            "width": 1000,
+            "height": 667,
+            "cloudinaryBucket": "triple-cms",
+            "metadata": {
+              "format": "jpg"
+            },
+            "sizes": {
+              "full": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_2048,w_2048/e06d59ab-e44a-47b7-94d6-ba972b31149e.jpeg"
+              },
+              "large": {
+                "url": "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/e06d59ab-e44a-47b7-94d6-ba972b31149e.jpeg"
+              },
+              "small_square": {
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/e06d59ab-e44a-47b7-94d6-ba972b31149e.jpeg"
+              }
+            },
+            "sourceUrl": "shutterstock.com"
+          },
+          "comment": "청량한 바다와 이착륙하는 비행기를 한눈에 담을 수 있는 명소",
+          "names": {
+            "ko": "17 엔드",
+            "en": "17 End",
+            "local": "17 End",
+            "primary": "17 엔드"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 6,
+          "reviewsRating": 4.8
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-city",
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000009\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000009",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:ff96741c-a6dc-4776-85ae-08afc61cb4e3"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 2",
+        "memoImages": [],
+        "order": 46,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:8f3b0bdc-3304-479c-a085-684e1a49b553": {
+        "__typename": "Poi",
+        "id": "8f3b0bdc-3304-479c-a085-684e1a49b553",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.218002,
+              24.817614
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "ko": "마키야마 전망대",
+            "en": "Makiyama Observatory",
+            "local": "牧山展望台"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": null
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 4,
+          "reviewsRating": 3.8
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "normalized-osm-1",
+              "id": "-382313",
+              "osmLevel": 2
+            },
+            {
+              "type": "normalized-osm-2",
+              "id": "-3795635",
+              "osmLevel": 4
+            },
+            {
+              "type": "normalized-osm-3",
+              "id": "-4559235",
+              "osmLevel": 7
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "type": "iso-3166-1"
+            },
+            {
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "type": "iso-3166-2"
+            },
+            {
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f",
+              "type": "triple-city"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000010\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000010",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:8f3b0bdc-3304-479c-a085-684e1a49b553"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 47,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:03587a3a-d2e1-4aee-9705-6af6acd0b953": {
+        "__typename": "Poi",
+        "id": "03587a3a-d2e1-4aee-9705-6af6acd0b953",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.2410596,
+              24.7962883
+            ]
+          },
+          "image": {
+            "id": "image:nol-pois:01a1f395-ae11-7aa7-a485-af9f656c6f16",
+            "type": "image",
+            "source": {},
+            "sourceUrl": "© Shutterstock",
+            "imageCode": "yG5FOSTnAXuTk1wV",
+            "imageGroup": "nol-pois",
+            "imageId": "01a1f395-ae11-7aa7-a485-af9f656c6f16",
+            "sizes": {
+              "full": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/yG5FOSTnAXuTk1wV?type=resize&width=1000&height=667"
+              },
+              "large": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/yG5FOSTnAXuTk1wV?type=resize&width=1000&height=667"
+              },
+              "small_square": {
+                "url": "https://multimedia.yanolja.com/images/nol-pois/yG5FOSTnAXuTk1wV?type=cover&width=256&height=256"
+              }
+            },
+            "width": 1000,
+            "height": 667
+          },
+          "comment": "높은 하늘과 양옆에 펼쳐진 바다를 만끽할 수 있는 대교",
+          "names": {
+            "ko": "이라부 대교",
+            "en": "Irabu Bridge",
+            "local": "伊良部大橋",
+            "primary": "이라부 대교"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 4,
+          "reviewsRating": 5
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": {
+            "__typename": "SourceContentMetadata",
+            "headerButton": {
+              "__typename": "HeaderButton",
+              "enabled": true
+            }
+          }
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-city",
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000011\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000011",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:03587a3a-d2e1-4aee-9705-6af6acd0b953"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 48,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:c674555e-f5e1-4e60-ae6e-31c50b12000c": {
+        "__typename": "Poi",
+        "id": "c674555e-f5e1-4e60-ae6e-31c50b12000c",
+        "type": "restaurant",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.1826324,
+              24.812313
+            ]
+          },
+          "image": null,
+          "comment": "야외 테라스에서 푸른빛의 해변을 바라보며 데이트하기 좋은 레스토랑",
+          "names": {
+            "en": "Blue Turtle",
+            "local": "ブルータートル",
+            "ko": "블루 터틀",
+            "primary": "블루 터틀"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "11:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "11:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "11:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "11:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "11:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "11:00",
+              "to": "22:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "11:00",
+              "to": "22:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 7,
+          "reviewsRating": 4.1
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-city",
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "280a5533-c9d0-48e8-8cad-b8c651a53d86",
+            "name": "음식점"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000012\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000012",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:c674555e-f5e1-4e60-ae6e-31c50b12000c"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 49,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:1db4b49f-29ac-465d-a096-7ede1bdcad4e": {
+        "__typename": "Poi",
+        "id": "1db4b49f-29ac-465d-a096-7ede1bdcad4e",
+        "type": "hotel",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.28376,
+              24.801205
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "en": "Tabino Hotel lit Miyakojima",
+            "ko": "타비노 호텔 리트 미야코지마",
+            "local": "たびのホテルlit宮古島",
+            "primary": "타비노 호텔 리트 미야코지마"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": null
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1,
+          "reviewsRating": 5
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            },
+            {
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f",
+              "type": "triple-city"
+            }
+          ]
+        },
+        "categories": null
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000013\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000013",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:1db4b49f-29ac-465d-a096-7ede1bdcad4e"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 50,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:08a85453-1dbe-4f0c-abc5-9880a6538857": {
+        "__typename": "Poi",
+        "id": "08a85453-1dbe-4f0c-abc5-9880a6538857",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.2400523,
+              24.7179032
+            ]
+          },
+          "image": null,
+          "comment": "프라이빗한 분위기에서 아름다운 일몰을 감상하기 좋은 해변",
+          "names": {
+            "ko": "무스눈 비치",
+            "en": "Musunun Beach",
+            "local": "ムスヌン浜",
+            "primary": "무스눈 비치"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1,
+          "reviewsRating": 5
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            },
+            {
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f",
+              "type": "triple-city"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000014\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000014",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:08a85453-1dbe-4f0c-abc5-9880a6538857"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 3",
+        "memoImages": [],
+        "order": 51,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:1bed68b4-bbda-4a2b-a4d8-cf9cc77c62e6": {
+        "__typename": "Poi",
+        "id": "1bed68b4-bbda-4a2b-a4d8-cf9cc77c62e6",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              125.2396462,
+              24.72506620000001
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "ko": "나가마하마 해안",
+            "en": "Nagamahama Beach Coast",
+            "local": "長間浜海岸",
+            "primary": "나가마하마 해안"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 1,
+          "reviewsRating": 5
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c",
+              "name": "미야코"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "01282f1b-7c99-45d9-83ab-61ea93aaf55c"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-city",
+              "id": "0703dfd8-384e-4fe7-a210-91afec9bdc5f"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000015\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000015",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:1bed68b4-bbda-4a2b-a4d8-cf9cc77c62e6"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 52,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:33c2584f-e0cf-41d5-88ec-5fc50f6306e2": {
+        "__typename": "Poi",
+        "id": "33c2584f-e0cf-41d5-88ec-5fc50f6306e2",
+        "type": "restaurant",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "2708bb5e-4e15-4358-8ba3-4d3003a60285",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              127.6810515,
+              26.2145899
+            ]
+          },
+          "image": null,
+          "comment": "특제 마늘 양념으로 간을 한 와규를 즐길 수 있는 야키니쿠 전문점",
+          "names": {
+            "local": "にんにく焼肉 プルシン久茂地店",
+            "en": "Niniku Yakiniku Purushin Kumoji",
+            "ko": "니니쿠 야키니쿠 푸루신 쿠모지 점",
+            "primary": "니니쿠 야키니쿠 푸루신 쿠모지 점"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "17:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "17:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "17:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "17:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "17:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "17:00",
+              "to": "23:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "17:00",
+              "to": "23:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 3,
+          "reviewsRating": 5
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "c1ae59d1-274b-4404-b665-f9048097ccfd",
+              "name": "나하"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "nol-aoi",
+              "id": "4d311aa9-2dd0-414a-ab91-da2fd4f3b46a"
+            },
+            {
+              "type": "triple-area",
+              "id": "c1ae59d1-274b-4404-b665-f9048097ccfd"
+            },
+            {
+              "type": "triple-region",
+              "id": "2708bb5e-4e15-4358-8ba3-4d3003a60285"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "efdeddc4-9b84-49f0-84dc-bdf579760797"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "dfac360d-9299-4d53-b321-2c7b164da70f",
+              "code": "ISO-3166-2-JP-47"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "280a5533-c9d0-48e8-8cad-b8c651a53d86",
+            "name": "음식점"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000016\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "44444444-0000-7000-8000-000000000016",
+        "day": 1,
+        "type": "POI",
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "poi": {
+          "__ref": "Poi:33c2584f-e0cf-41d5-88ec-5fc50f6306e2"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 53,
+        "time": null,
+        "createdAt": "2033-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"44444444-4444-7444-8444-444444444444\"}": {
+        "__typename": "GeneralTripPlanListGroupByDay",
+        "day": 1,
+        "tripId": "44444444-4444-7444-8444-444444444444",
+        "plans": [
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000002\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000003\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000004\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000006\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000008\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000009\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000010\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000011\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000012\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000013\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000014\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000015\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"44444444-0000-7000-8000-000000000016\",\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+          }
+        ]
+      },
+      "ROOT_QUERY": {
+        "__typename": "Query",
+        "getGeneralTripById({\"id\":\"44444444-4444-7444-8444-444444444444\"})": {
+          "__ref": "GeneralTrip:44444444-4444-7444-8444-444444444444"
+        },
+        "getGeneralTripPlansByTripIdAndDay({\"day\":1,\"tripId\":\"44444444-4444-7444-8444-444444444444\"})": {
+          "__typename": "GeneralTripPlanList",
+          "items": [
+            {
+              "__ref": "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"44444444-4444-7444-8444-444444444444\"}"
+            }
+          ]
+        },
+        "getTripEditPermission({\"tripId\":\"44444444-4444-7444-8444-444444444444\"})": {
+          "__typename": "TripEditPermission",
+          "editable": true,
+          "isTripOwner": true
+        }
+      },
+      "__metadata": {
+        "timestamp": 1795399133157
+      }
+    }
+  }
+}

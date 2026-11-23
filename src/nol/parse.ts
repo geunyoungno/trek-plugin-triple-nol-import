@@ -8,8 +8,8 @@ import { z } from 'zod';
 // ── 정리된 형식 (내보내기 파일의 형식이자 TREK 변환의 입력) ──────────────
 
 export interface NolPlace {
-  /** poi: 야놀자 장소 사전의 장소 / externalLink: 숙소처럼 바깥 링크로 붙은 장소 */
-  readonly source: 'poi' | 'externalLink';
+  /** poi: 야놀자 장소 사전의 장소 / externalLink: 숙소처럼 바깥 링크로 붙은 장소 / custom: 사용자가 직접 입력한 장소 */
+  readonly source: 'poi' | 'externalLink' | 'custom';
   /** 야놀자 쪽 장소 식별자. 같은 장소가 여러 번 나올 때 하나로 묶는 데 쓴다. */
   readonly nolId: string | null;
   readonly name: string;
@@ -49,6 +49,13 @@ export interface NolFlight {
   readonly duration: string | null;
 }
 
+/** 일정 메모에 붙인 사진. 주소는 야놀자 서버의 것이다. */
+export interface NolMemoImage {
+  readonly url: string;
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
 interface PlanBase {
   readonly id: string;
   /** 야놀자가 붙인 원래 종류 이름 */
@@ -56,19 +63,16 @@ interface PlanBase {
   readonly order: number | null;
   readonly time: string | null;
   readonly memo: string | null;
-  readonly memoImages: readonly unknown[];
+  readonly memoImages: readonly NolMemoImage[];
   /** 야놀자에서 예약한 항목이었는지. 예약 번호 자체는 옮기지 않는다. */
   readonly booked: boolean;
 }
 
 export type NolPlan =
-  | (PlanBase & {
-      readonly kind: 'place';
-      readonly place: NolPlace | null;
-      /** 직접 입력한 장소. 실제 예시를 아직 보지 못해 원본을 그대로 둔다. */
-      readonly customPoi: unknown;
-    })
+  | (PlanBase & { readonly kind: 'place'; readonly place: NolPlace | null })
   | (PlanBase & { readonly kind: 'flight'; readonly flight: NolFlight | null })
+  /** 장소 없이 메모만 있는 항목. 내용은 PlanBase 의 memo, memoImages 에 있다. */
+  | (PlanBase & { readonly kind: 'memo' })
   /** 처음 보는 종류. 잃어버리지 않도록 원본을 통째로 보존한다. */
   | (PlanBase & { readonly kind: 'unknown'; readonly raw: unknown });
 
@@ -142,6 +146,22 @@ const ExternalLinkSchema = z.looseObject({
   thumbnailUrl: text,
   propertyId: text,
 });
+
+// 사용자가 직접 입력한 장소 (캐시의 TripCustomPoi). 이름과 좌표만 있고 분류·소개는 없다.
+const CustomPoiSchema = z.looseObject({
+  id: text,
+  type: text,
+  title: text,
+  source: z
+    .looseObject({
+      // GeoJSON 순서: [경도, 위도]
+      geolocation: z.looseObject({ coordinates: z.tuple([z.number(), z.number()]) }).nullish(),
+      names: z.looseObject({ ko: text, en: text, local: text }).nullish(),
+    })
+    .nullish(),
+});
+
+const MemoImageSchema = z.looseObject({ url: z.string(), width: z.number().nullish(), height: z.number().nullish() });
 
 const FlightLegSchema = z.looseObject({
   airport: z.looseObject({ iata: text, nameKo: text, nameEn: text, cityNameKo: text }).nullish(),
@@ -276,6 +296,33 @@ const placeFromExternalLink = (link: z.infer<typeof ExternalLinkSchema>): NolPla
   businessHours: null,
 });
 
+const placeFromCustomPoi = (raw: unknown): NolPlace => {
+  const custom = parseOr(CustomPoiSchema, raw, '직접 입력한 장소');
+  const names = custom.source?.names;
+  const [lng, lat] = custom.source?.geolocation?.coordinates ?? [null, null];
+  return {
+    source: 'custom',
+    nolId: custom.id ?? null,
+    name: (custom.title || names?.ko || names?.en || '').trim(),
+    nameEn: names?.en || null,
+    nameLocal: names?.local || null,
+    lat,
+    lng,
+    kind: custom.type ?? null,
+    category: null,
+    area: null,
+    description: null,
+    imageUrl: null,
+    link: null,
+    businessHours: null,
+  };
+};
+
+const memoImage = (raw: unknown): NolMemoImage => {
+  const image = parseOr(MemoImageSchema, raw, '메모 사진');
+  return { url: image.url, width: image.width ?? null, height: image.height ?? null };
+};
+
 const flightLeg = (leg: z.infer<typeof FlightLegSchema> | null | undefined): NolFlightLeg => ({
   iata: leg?.airport?.iata ?? null,
   airport: leg?.airport?.nameKo ?? leg?.airport?.nameEn ?? null,
@@ -296,45 +343,49 @@ const flightFrom = (raw: unknown): NolFlight => {
   };
 };
 
-const planBase = (raw: RawPlan): PlanBase => ({
+const planBase = (raw: RawPlan, deref: Deref): PlanBase => ({
   id: raw.id,
   type: raw.type,
   order: raw.order ?? null,
   time: raw.time ?? null,
   memo: raw.memo ?? null,
-  memoImages: raw.memoImages ?? [],
+  memoImages: (raw.memoImages ?? []).map((ref) => memoImage(deref(ref))),
   booked: Boolean(raw.hotelReservationId || raw.tnaBookingId || raw.compositeOrderId),
 });
 
 const placePlan = (raw: RawPlan, deref: Deref): NolPlan => {
   const poi = deref(raw.poi);
   const fromLink = raw.externalLink ? placeFromExternalLink(raw.externalLink) : null;
-  return {
-    ...planBase(raw),
-    kind: 'place',
-    place: fromLink ?? (poi ? placeFromPoi(poi) : null),
-    customPoi: raw.customPoi ?? null,
-  };
+  return { ...planBase(raw, deref), kind: 'place', place: fromLink ?? (poi ? placeFromPoi(poi) : null) };
+};
+
+const customPlacePlan = (raw: RawPlan, deref: Deref): NolPlan => {
+  const custom = deref(raw.customPoi);
+  return { ...planBase(raw, deref), kind: 'place', place: custom ? placeFromCustomPoi(custom) : null };
 };
 
 const flightPlan = (raw: RawPlan, deref: Deref): NolPlan => {
   const flight = deref(raw.flightSchedule);
-  return { ...planBase(raw), kind: 'flight', flight: flight ? flightFrom(flight) : null };
+  return { ...planBase(raw, deref), kind: 'flight', flight: flight ? flightFrom(flight) : null };
 };
+
+const memoPlan = (raw: RawPlan, deref: Deref): NolPlan => ({ ...planBase(raw, deref), kind: 'memo' });
 
 /** 야놀자의 일정 종류별 처리. 여기 없는 종류는 원본을 보존한 채 'unknown' 으로 남긴다. */
 const PLAN_BUILDERS: Readonly<Record<string, (raw: RawPlan, deref: Deref) => NolPlan>> = {
   POI: placePlan,
   EXTERNAL_LINK: placePlan,
+  CUSTOM_POI: customPlacePlan,
   FLIGHT: flightPlan,
+  MEMO: memoPlan,
 };
 
-const unknownPlan = (raw: RawPlan): NolPlan => ({ ...planBase(raw), kind: 'unknown', raw });
+const unknownPlan = (raw: RawPlan, deref: Deref): NolPlan => ({ ...planBase(raw, deref), kind: 'unknown', raw });
 
 const normalizePlan = (value: unknown, deref: Deref): NolPlan => {
   const raw = parseOr(PlanSchema, value, '일정 항목');
   const build = PLAN_BUILDERS[raw.type];
-  return build ? build(raw, deref) : unknownPlan(raw);
+  return build ? build(raw, deref) : unknownPlan(raw, deref);
 };
 
 /** ROOT_QUERY 의 열쇠가 "이 여행의 이 일차" 를 가리키는지 */

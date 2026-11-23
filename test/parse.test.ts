@@ -10,6 +10,8 @@ const fixture = (name: string): unknown =>
 const DANANG = { file: 'danang-day1.json', id: '11111111-1111-7111-8111-111111111111' } as const;
 const TAIPEI = { file: 'taipei-day1.json', id: '22222222-2222-7222-8222-222222222222' } as const;
 const JEONJU = { file: 'jeonju-day1.json', id: '33333333-3333-7333-8333-333333333333' } as const;
+const MIYAKOJIMA = { file: 'miyakojima-day1.json', id: '44444444-4444-7444-8444-444444444444' } as const;
+const FUKUOKA = { file: 'fukuoka-day1.json', id: '55555555-5555-7555-8555-555555555555' } as const;
 
 const FIRST_DAY = 1;
 const SECOND_DAY = 2;
@@ -19,6 +21,11 @@ const HAN_MARKET_LAT = 16.0682581;
 const HAN_MARKET_LNG = 108.224269;
 const SAMPLE_HOTEL_LAT = 16.06;
 const SAMPLE_HOTEL_LNG = 108.22;
+const MIYAKOJIMA_PLACE_COUNT = 11;
+const SAMPLE_PLACE_LAT = 24.82;
+const SAMPLE_PLACE_LNG = 125.18;
+const MEMO_IMAGE_WIDTH = 689;
+const MEMO_IMAGE_HEIGHT = 1440;
 const FOUR_DAYS = 4;
 const TWO_DAYS = 2;
 const ONE_DAY = 1;
@@ -52,6 +59,8 @@ describe('plansOfDay', () => {
     { ...DANANG, kinds: ['flight', ...Array<string>(DANANG_PLACE_COUNT).fill('place')] },
     { ...TAIPEI, kinds: ['flight', ...Array<string>(TAIPEI_PLACE_COUNT).fill('place')] },
     { ...JEONJU, kinds: ['place', 'place', 'place'] },
+    { ...MIYAKOJIMA, kinds: ['flight', 'memo', ...Array<string>(MIYAKOJIMA_PLACE_COUNT).fill('place')] },
+    { ...FUKUOKA, kinds: ['memo', 'memo', 'flight', 'place', 'place', 'place'] },
   ])('$file 1일차의 일정 종류와 순서', ({ file, id, kinds }) => {
     expect(plansOfDay(fixture(file), id, FIRST_DAY)?.map((plan) => plan.kind)).toEqual(kinds);
   });
@@ -92,6 +101,30 @@ describe('plansOfDay', () => {
       kind: 'place',
       booked: false,
       place: { source: 'externalLink', name: '샘플 호텔 1', kind: 'hotel', lat: SAMPLE_HOTEL_LAT, lng: SAMPLE_HOTEL_LNG },
+    });
+  });
+
+  test('직접 입력한 장소(CUSTOM_POI)는 이름표를 따라가 장소로 풀린다', () => {
+    const plans = plansOfDay(fixture(MIYAKOJIMA.file), MIYAKOJIMA.id, FIRST_DAY) ?? [];
+    expect(plans.find((plan) => plan.type === 'CUSTOM_POI')).toMatchObject({
+      kind: 'place',
+      place: {
+        source: 'custom',
+        name: '샘플 장소 1',
+        nameEn: 'Sample Place 1',
+        lat: SAMPLE_PLACE_LAT,
+        lng: SAMPLE_PLACE_LNG,
+        kind: 'attraction',
+      },
+    });
+  });
+
+  test('메모만 있는 항목(MEMO)은 memo 로 풀리고 붙인 사진 주소를 담는다', () => {
+    const plans = plansOfDay(fixture(FUKUOKA.file), FUKUOKA.id, FIRST_DAY) ?? [];
+    expect(plans.find((plan) => plan.kind === 'memo')).toMatchObject({
+      type: 'MEMO',
+      memo: '메모 예시 1',
+      memoImages: [{ url: 'https://example.com/memo-1.jpg', width: MEMO_IMAGE_WIDTH, height: MEMO_IMAGE_HEIGHT }],
     });
   });
 

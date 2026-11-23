@@ -16,18 +16,22 @@
 | `danang-day1.json` | 해외 여행 1일차. 항공편, 장소, 숙소 링크, 메모 |
 | `taipei-day1.json` | 해외 여행 1일차. 같은 장소가 하루에 여러 번 나오는 경우 |
 | `jeonju-day1.json` | 국내 여행 1일차. 야놀자에서 예약한 숙소 |
+| `miyakojima-day1.json` | 해외 여행 1일차. 직접 입력한 장소(`CUSTOM_POI`), 메모만 있는 항목(`MEMO`) |
+| `fukuoka-day1.json` | 해외 여행 1일차. 사진이 붙은 메모(`MemoImage`) |
 
 ## real/ 에서 지운 것
 
 - 계정 ID (`userId`, `companions`)
 - 예약 번호 (`hotelReservationId`, `compositeOrderId`, `tnaBookingId`)
-- 여행·일정·항공편의 고유 ID (가짜 ID 로 바꿈)
+- 여행·일정·항공편·직접 입력한 장소·메모 사진의 고유 ID (가짜 ID 로 바꿈)
 - 추적용 값 (`_sentryTraceData`, `_sentryBaggage`), 브라우저 정보
 
 ## fake/ 에서 더 바꾼 것
 
-- 여행·항공편 날짜: 연도를 2030~2032 로 바꿈 (월·일은 그대로). 일정의 `createdAt` 은 그해 1월 1일
+- 여행·항공편 날짜: 연도를 2030~2034 로 바꿈 (파일마다 다르게) (월·일은 그대로). 일정의 `createdAt` 은 그해 1월 1일
 - 숙소(`externalLink`): 이름은 "샘플 호텔 N", 링크·`propertyId`·이미지 주소는 가짜, 좌표는 소수 둘째 자리까지
+- 직접 입력한 장소(`TripCustomPoi`): 이름은 "샘플 장소 N" / "Sample Place N", 좌표는 소수 둘째 자리까지
+- 메모 사진(`MemoImage`): 주소는 `https://example.com/memo-N.jpg`
 - 메모: "체크인 14:00" 말고는 "메모 예시 N"
 - 항공편 편명: 항공사 코드 뒤 숫자를 바꿈
 

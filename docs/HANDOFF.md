@@ -26,8 +26,9 @@
 | 여행 목록 조회 | 실제 야놀자 서버에서 확인됨 (18개 전부) |
 | 1일차 일정 조회 | 실제 서버에서 확인됨 |
 | 2일차 이후 일정 조회 | 실제 서버에서 확인됨 (3.4) |
-| 플러그인을 실제 TREK 에 설치 | 안 해 봄 (5장 3번) |
-| TREK 으로 가져오기 | 없음 (5장 4번) |
+| 전체 여행 받기 | 18개, 63일치 받음. 일정 종류 다섯 가지 모두 풀림 (3.5) |
+| 플러그인을 실제 TREK 에 설치 | 안 해 봄 (5장 2번) |
+| TREK 으로 가져오기 | 없음 (5장 3~4번) |
 
 이전 맥(M1)에서 받아 둔 `nol-export-data/` 는 1일차만 들어 있는 옛 형식이라 쓸모가 없다. 다시 받아야 한다.
 
@@ -84,19 +85,22 @@
 | `POI` | 야놀자 장소 사전의 장소. `poi` 가 `Poi:<id>` 를 가리킴 | `kind: 'place'`, `place.source: 'poi'` |
 | `EXTERNAL_LINK` | 숙소. `externalLink` 에 이름·좌표·링크가 직접 들어 있음 | `kind: 'place'`, `place.source: 'externalLink'` |
 | `FLIGHT` | 항공편. `flightSchedule` 이 `FlightSchedule:<id>` 를 가리킴 | `kind: 'flight'` |
-| `MEMO` | 메모만 있는 항목. `memo` 만 채워지고 장소·항공편은 모두 null | 아직 없음 (`kind: 'unknown'`) |
-| `CUSTOM_POI` | 직접 입력한 장소. `customPoi` 가 `{ __ref }` 로 캐시의 다른 항목을 가리킴 | 아직 없음 (`kind: 'unknown'`) |
+| `MEMO` | 메모만 있는 항목. `memo`(와 `memoImages`)만 채워지고 장소·항공편은 모두 null | `kind: 'memo'` |
+| `CUSTOM_POI` | 직접 입력한 장소. `customPoi` 가 `TripCustomPoi:<id>` 를 가리킴 | `kind: 'place'`, `place.source: 'custom'` |
 
 - 좌표: POI 는 GeoJSON 이라 `[경도, 위도]` 순서, EXTERNAL_LINK 는 `{ latitude, longitude }`.
 - 항공편에는 공항 IATA 코드와 현지 날짜·시각이 있고 **공항 좌표는 없다.**
 - 같은 장소가 하루에 여러 번 나온다 (숙소가 아침·저녁에 한 번씩). `place.nolId` 로 같은 장소를 알아본다.
 - 일정마다 `memo` 가 있다 ("체크인 14:00", "원피스, 난방 80.0 | 반바지 50.0").
 - `time` 은 본 예시가 전부 null 이었다.
-- `MEMO`, `CUSTOM_POI` 는 2026-11-23 미야코지마 여행에서 처음 봤다 (각 2개). 지금 코드는 둘 다
-  `kind: 'unknown'` 으로 원본째 남긴다.
-- **`CUSTOM_POI` 가 가리키는 항목의 모양은 아직 모른다.** 내보내기 도구는 정리된 결과만 저장해서
-  `__ref` 너머의 내용(이름, 좌표가 있는지)이 파일에 없다. 원본 응답을 받아 봐야 한다 (5장 2번).
-- **아직 못 본 것:** `memoImages` 의 항목 모양 (본 것은 전부 빈 배열), 다섯 종류 밖의 type.
+- `TripCustomPoi`: `title`, `type`(attraction·hotel·restaurant), `source.names`(ko·en·local),
+  `source.geolocation`(GeoJSON `[경도, 위도]`). 분류·소개·이미지는 없다. 본 12개 모두 좌표가 있었다.
+- `memoImages` 는 `MemoImage:<id>` 를 가리키고, 항목에 `url`·`width`·`height`·썸네일 주소가 있다.
+  주소는 `multimedia.yanolja.com` 이다. 정리된 형식은 `{ url, width, height }`.
+- 2026-11-23 전체 18개(63일치)의 개수: POI 260, EXTERNAL_LINK 34, MEMO 25, CUSTOM_POI 13, FLIGHT 12.
+  다섯 종류 밖의 type 은 없었고, 좌표 없는 장소도 없었다.
+- 그날 받은 `nol-export-data/trips/*.json` 은 이 처리를 넣기 **전** 코드로 만든 것이라 MEMO·CUSTOM_POI 가
+  `unknown` 으로 들어 있다. 정리된 파일이 필요하면 내보내기를 다시 돌린다 (`raw/` 원본은 그대로 쓸 수 있다).
 
 ## 4. TREK 플러그인 쪽에서 알아낸 것
 
@@ -148,31 +152,7 @@
 git push -u origin main
 ```
 
-### 2. 전체 일정 받기와 남은 일정 종류
-
-사용자가 Chrome 에서 쿠키를 복사한 뒤 직접 실행한다. Claude 가 쿠키를 받아 실행하지 않는다.
-
-```bash
-npm run build
-NOL_COOKIE="$(pbpaste)" NOL_LIMIT=1 node dist/cli/export.mjs
-```
-
-- 성공: `일정 10+8+7+5개` 처럼 일차별 개수가 찍힌다. 일차마다 내용이 다른지 파일을 열어 확인한다
-  (모든 일차가 1일차와 같은 내용이면 서버가 `day` 를 무시한 것인데, 지금 검사로는 못 잡는다 —
-  응답의 캐시 열쇠가 요청한 일차와 같은지만 본다).
-- 2026-11-23: 성공. 2일차 이후 조회는 확인됐다 (3.4).
-- 남은 것:
-  1. `CUSTOM_POI` 가 가리키는 항목의 모양을 본다. 내보내기 도구에 `NOL_RAW=1` 을 넣었다 (일차별 원본을
-     `nol-export-data/raw/<여행>/day-<n>.json` 에 저장, 커밋 안 됨). 사용자가 전체를 원본과 함께 받는다:
-     `NOL_COOKIE="$(pbpaste)" NOL_RAW=1 node dist/cli/export.mjs`
-     그 뒤 `grep -l CustomPoi nol-export-data/raw/*/*.json` 으로 찾아 모양을 본다.
-  2. `MEMO`, `CUSTOM_POI` 를 정리된 형식으로 풀도록 `parse.ts` 를 고친다. 샘플은 `test/fixtures/README.md`
-     규칙대로 `real/` 과 `fake/` 에 넣는다.
-  3. 1번에서 받은 전체 18개에서 다섯 종류 밖의 type 이 있는지 찾아본다.
-
-완료 기준: 여행 18개의 모든 일차가 `unknown` 없이 저장된다.
-
-### 3. 지금 플러그인을 TREK 에 올려 보기
+### 2. 지금 플러그인을 TREK 에 올려 보기
 
 가져오기를 만들기 전에, 뼈대가 실제 TREK 5.1.4 에서 뜨는지부터 본다.
 
@@ -185,9 +165,9 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 
 막히면(`blocked`) 플러그인이 직접 조회하는 방식은 NAS 에서 쓸 수 없다. 그때는 방향을 바꾼다:
 맥에서 내보내기 도구로 받은 JSON 파일을 플러그인 화면에 올려 가져오는 방식 (`NolTrip` 을 입력으로).
-변환 코드는 두 방식에서 같으므로 4번은 그대로 진행할 수 있다.
+변환 코드는 두 방식에서 같으므로 3번은 그대로 진행할 수 있다.
 
-### 4. 변환 만들기 — `src/trek/`
+### 3. 변환 만들기 — `src/trek/`
 
 `NolTrip` (정리된 형식, `src/nol/parse.ts`) → TREK 에 넣을 계획. 야놀자나 TREK 을 부르지 않는 순수 함수로 만들어
 샘플로 테스트한다.
@@ -198,9 +178,10 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 - 배치: 일차별 순서대로 `assign`. 일정의 `memo` 는 배치의 `notes` 로.
 - 항공편: 예약으로. 제목 "OZ7553 ICN → DAD", 출발·도착 endpoint.
 - 숙소: 장소로 넣고 배치한다. 숙박 구간(`accommodations`)까지 만들지는 6장에서 정한다.
-- 좌표 없는 장소, `customPoi`, `unknown` 은 건너뛰되 건너뛴 목록을 결과에 담아 화면에 보여 준다.
+- 메모만 있는 항목(`kind: 'memo'`)을 어디에 남길지는 6장에서 정한다.
+- 좌표 없는 장소와 `unknown` 은 건너뛰되 건너뛴 목록을 결과에 담아 화면에 보여 준다.
 
-### 5. 가져오기 경로와 화면
+### 4. 가져오기 경로와 화면
 
 - 매니페스트에 권한 추가: `db:create:trips`, `db:read:trips`, `db:write:places`, `db:write:itinerary`,
   `db:write:reservations`, `db:meta`. 권한이 바뀌면 설치된 곳에서 다시 동의해야 한다.
@@ -210,7 +191,7 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 - 화면: 목록에 체크박스, "가져오기" 버튼, 여행별 진행 표시. 한 번에 하나씩 순서대로 가져온다.
 - 중간에 실패하면 반쯤 만들어진 여행이 남는다. 실패 시 어디까지 됐는지 알려 주고, 지우는 것은 사용자가 TREK 에서 한다.
 
-### 6. 마무리
+### 5. 마무리
 
 - `docs/screenshot.png` (16:9), README 의 Screenshots·Permissions 갱신
 - 라이선스 결정
@@ -218,6 +199,8 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 
 ## 6. 사용자가 정할 것
 
+- **메모만 있는 항목.** 전체에 25개. 그날의 배치 메모로 넣을지 (TREK 에 날짜 메모 기능이 있는지 확인 필요),
+  바로 앞 장소의 배치 `notes` 에 덧붙일지, 버릴지. 붙인 사진(5개)도 같은 문제다.
 - **라이선스.** README 에 "미정".
 - **항공편의 공항 좌표.** 야놀자 데이터에 없다. 주요 공항 좌표 표를 플러그인에 넣을지, 좌표 없이 제목과
   시각만 남길지 (endpoint 는 버려진다), TREK 쪽에 공항 조회 기능이 있는지 찾아볼지.

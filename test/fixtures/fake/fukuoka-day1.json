@@ -1,0 +1,578 @@
+{
+  "pageProps": {
+    "tripId": "55555555-5555-7555-8555-555555555555",
+    "day": 1,
+    "regionId": "92ba56af-a93e-4877-a46a-3b84cf1af0cf",
+    "tripStage": "TRIP_STAGE_POST",
+    "isSharedPlan": false,
+    "__APOLLO_CACHE__": {
+      "GeneralTripGeotagStyle:92ba56af-a93e-4877-a46a-3b84cf1af0cf": {
+        "__typename": "GeneralTripGeotagStyle",
+        "countryCode": "JP",
+        "featuredNames": [
+          "후쿠오카",
+          "유후인",
+          "벳푸",
+          "기타큐슈"
+        ],
+        "id": "92ba56af-a93e-4877-a46a-3b84cf1af0cf",
+        "names": {
+          "__typename": "GeneralTripGeotagStyleName",
+          "en": "Fukuoka",
+          "ko": "후쿠오카",
+          "local": ""
+        },
+        "media": {
+          "__typename": "GeneralTripGeotagMedia",
+          "backgroundImage": {
+            "__typename": "GeneralTripMediaSource",
+            "sizes": {
+              "__typename": "GeneralTripMediaSize",
+              "small_square": {
+                "__typename": "GeneralTripMediaImgUrl",
+                "url": "https://media.triple.guide/triple-cms/c_fill,f_auto,h_256,w_256/732cf1a8-93dd-4af4-a782-2547d6a0d4b7.jpeg"
+              }
+            }
+          }
+        }
+      },
+      "GeneralTripGeotag:92ba56af-a93e-4877-a46a-3b84cf1af0cf": {
+        "__typename": "GeneralTripGeotag",
+        "id": "92ba56af-a93e-4877-a46a-3b84cf1af0cf",
+        "type": "triple-region"
+      },
+      "GeneralTrip:55555555-5555-7555-8555-555555555555": {
+        "__typename": "GeneralTrip",
+        "id": "55555555-5555-7555-8555-555555555555",
+        "title": "후쿠오카 여행",
+        "isMigrated": true,
+        "dateInterval": 626,
+        "localEndDate": "2034-03-11",
+        "localStartDate": "2034-03-08",
+        "deleted": false,
+        "geotagStyles": [
+          {
+            "__ref": "GeneralTripGeotagStyle:92ba56af-a93e-4877-a46a-3b84cf1af0cf"
+          }
+        ],
+        "geotags": [
+          {
+            "__ref": "GeneralTripGeotag:92ba56af-a93e-4877-a46a-3b84cf1af0cf"
+          }
+        ],
+        "timezone": "Asia/Seoul",
+        "userId": "0",
+        "companions": [
+          "0"
+        ]
+      },
+      "MemoImage:55555555-0000-7000-8000-000000000001": {
+        "__typename": "MemoImage",
+        "id": "55555555-0000-7000-8000-000000000001",
+        "url": "https://example.com/memo-1.jpg",
+        "smallThumbnail": "https://example.com/memo-1-small.jpg",
+        "largeThumbnail": "https://example.com/memo-1-large.jpg",
+        "width": 689,
+        "height": 1440
+      },
+      "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000002\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "55555555-0000-7000-8000-000000000002",
+        "day": 1,
+        "type": "MEMO",
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 1",
+        "memoImages": [
+          {
+            "__ref": "MemoImage:55555555-0000-7000-8000-000000000001"
+          }
+        ],
+        "order": 41,
+        "time": null,
+        "createdAt": "2034-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000003\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "55555555-0000-7000-8000-000000000003",
+        "day": 1,
+        "type": "MEMO",
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "poi": null,
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 2",
+        "memoImages": [],
+        "order": 42,
+        "time": null,
+        "createdAt": "2034-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "FlightSchedule:55555555-0000-7000-8000-000000000004": {
+        "__typename": "FlightSchedule",
+        "id": "55555555-0000-7000-8000-000000000004",
+        "airline": {
+          "__typename": "Airline",
+          "nameKo": "제주항공",
+          "nameEn": "Jeju Air"
+        },
+        "orderId": null,
+        "departure": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "ICN",
+            "cityNameKo": "서울",
+            "cityNameEn": "Seoul",
+            "airportName": "인천국제공항(ICN)",
+            "nameKo": "인천국제공항",
+            "nameEn": "Incheon International Airport"
+          },
+          "schedule": "2034-03-08T11:05:00.000Z",
+          "scheduleDate": "2034-03-08",
+          "scheduleTime": "11:05",
+          "terminal": "1"
+        },
+        "arrival": {
+          "__typename": "FlightInfo",
+          "airport": {
+            "__typename": "Airport",
+            "iata": "OIT",
+            "cityNameKo": "오이타",
+            "cityNameEn": "Oita",
+            "airportName": "오이타 공항(OIT)",
+            "nameKo": "오이타 공항",
+            "nameEn": "Oita Airport"
+          },
+          "schedule": "2034-03-08T13:00:00.000Z",
+          "scheduleDate": "2034-03-08",
+          "scheduleTime": "13:00",
+          "terminal": null
+        },
+        "flightName": "7C1001",
+        "flightDuration": "PT1H55M"
+      },
+      "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000005\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "55555555-0000-7000-8000-000000000005",
+        "day": 1,
+        "type": "FLIGHT",
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "poi": null,
+        "flightSchedule": {
+          "__ref": "FlightSchedule:55555555-0000-7000-8000-000000000004"
+        },
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 3",
+        "memoImages": [],
+        "order": 43,
+        "time": null,
+        "createdAt": "2034-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:90b15e5c-43bf-40b3-99ec-1ce6286977e8": {
+        "__typename": "Poi",
+        "id": "90b15e5c-43bf-40b3-99ec-1ce6286977e8",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "92ba56af-a93e-4877-a46a-3b84cf1af0cf",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              131.7326593,
+              33.4764081
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "ko": "오이타 공항",
+            "en": "Oita Airport",
+            "local": "大分空港",
+            "primary": "오이타 공항"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "00:00",
+              "to": "24:00"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "00:00",
+              "to": "24:00"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 19,
+          "reviewsRating": 4.2
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [],
+          "geotags": [
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "51327cb9-f28e-4db9-936e-cf7a42d8f701",
+              "code": "ISO-3166-2-JP-44"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000006\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "55555555-0000-7000-8000-000000000006",
+        "day": 1,
+        "type": "POI",
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "poi": {
+          "__ref": "Poi:90b15e5c-43bf-40b3-99ec-1ce6286977e8"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 44,
+        "time": null,
+        "createdAt": "2034-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:22cab7bc-dc15-4bd2-b51d-ee27b98fc992": {
+        "__typename": "Poi",
+        "id": "22cab7bc-dc15-4bd2-b51d-ee27b98fc992",
+        "type": "attraction",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "92ba56af-a93e-4877-a46a-3b84cf1af0cf",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              131.5002568,
+              33.2797011
+            ]
+          },
+          "image": null,
+          "comment": "'벳푸 시' 교통의 중심지로 많은 여행객들이 오고 가는 기차역",
+          "names": {
+            "ko": "벳푸 역",
+            "en": "Beppu Station",
+            "local": "別府駅",
+            "primary": "벳푸 역"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": [
+            {
+              "dayOfWeek": 1,
+              "from": "04:50",
+              "to": "23:20"
+            },
+            {
+              "dayOfWeek": 2,
+              "from": "04:50",
+              "to": "23:20"
+            },
+            {
+              "dayOfWeek": 3,
+              "from": "04:50",
+              "to": "23:20"
+            },
+            {
+              "dayOfWeek": 4,
+              "from": "04:50",
+              "to": "23:20"
+            },
+            {
+              "dayOfWeek": 5,
+              "from": "04:50",
+              "to": "23:20"
+            },
+            {
+              "dayOfWeek": 6,
+              "from": "04:50",
+              "to": "23:20"
+            },
+            {
+              "dayOfWeek": 7,
+              "from": "04:50",
+              "to": "23:20"
+            }
+          ]
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 62,
+          "reviewsRating": 4.1
+        },
+        "productMapping": {
+          "__typename": "ProductMapping",
+          "sourceContentMetadata": null
+        },
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "16309f90-6bc4-4dc3-86ed-dfc34542625d",
+              "name": "벳푸"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "16309f90-6bc4-4dc3-86ed-dfc34542625d"
+            },
+            {
+              "type": "triple-region",
+              "id": "92ba56af-a93e-4877-a46a-3b84cf1af0cf"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "4f1283f3-9230-4ab6-a3af-a42978116d76"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "51327cb9-f28e-4db9-936e-cf7a42d8f701",
+              "code": "ISO-3166-2-JP-44"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": [
+          {
+            "id": "abf9191a-fe28-4b36-8a9f-52a5e6d5666a",
+            "name": "관광명소"
+          }
+        ]
+      },
+      "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000007\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "55555555-0000-7000-8000-000000000007",
+        "day": 1,
+        "type": "POI",
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "poi": {
+          "__ref": "Poi:22cab7bc-dc15-4bd2-b51d-ee27b98fc992"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": null,
+        "memoImages": [],
+        "order": 45,
+        "time": null,
+        "createdAt": "2034-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "Poi:5e6d0920-93af-45c8-9319-8f15de002ce9": {
+        "__typename": "Poi",
+        "id": "5e6d0920-93af-45c8-9319-8f15de002ce9",
+        "type": "hotel",
+        "source": {
+          "__typename": "PoiSource",
+          "regionId": "92ba56af-a93e-4877-a46a-3b84cf1af0cf",
+          "geolocation": {
+            "type": "Point",
+            "coordinates": [
+              131.4623,
+              33.30794
+            ]
+          },
+          "image": null,
+          "comment": null,
+          "names": {
+            "en": "Nagomino Yado Mutsuki",
+            "ko": "나고미노야도 무츠키",
+            "local": "和の宿　夢月",
+            "primary": "나고미노야도 무츠키"
+          },
+          "readableSpecialHours": null,
+          "readableBusinessHours": null
+        },
+        "metadata": {
+          "__typename": "Metadata",
+          "reviewsCount": 4,
+          "reviewsRating": 4.3
+        },
+        "productMapping": null,
+        "geoMetadata": {
+          "__typename": "GeoMetadata",
+          "areas": [
+            {
+              "id": "16309f90-6bc4-4dc3-86ed-dfc34542625d",
+              "name": "벳푸"
+            }
+          ],
+          "geotags": [
+            {
+              "type": "triple-area",
+              "id": "16309f90-6bc4-4dc3-86ed-dfc34542625d"
+            },
+            {
+              "type": "triple-region",
+              "id": "92ba56af-a93e-4877-a46a-3b84cf1af0cf"
+            },
+            {
+              "type": "triple-continent",
+              "id": "da2f8ae8-4047-414b-aee2-64bf48d735a7",
+              "code": "AS"
+            },
+            {
+              "type": "triple-city",
+              "id": "4f1283f3-9230-4ab6-a3af-a42978116d76"
+            },
+            {
+              "type": "iso-3166-2",
+              "id": "51327cb9-f28e-4db9-936e-cf7a42d8f701",
+              "code": "ISO-3166-2-JP-44"
+            },
+            {
+              "type": "iso-3166-1",
+              "id": "736a9be7-9c66-4f99-80b4-cf05a3c95347",
+              "code": "ISO-3166-1-JP"
+            }
+          ]
+        },
+        "categories": null
+      },
+      "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000008\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlan",
+        "id": "55555555-0000-7000-8000-000000000008",
+        "day": 1,
+        "type": "POI",
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "poi": {
+          "__ref": "Poi:5e6d0920-93af-45c8-9319-8f15de002ce9"
+        },
+        "flightSchedule": null,
+        "externalLink": null,
+        "hotelReservationId": null,
+        "tnaBookingId": null,
+        "compositeOrderId": null,
+        "memo": "메모 예시 4",
+        "memoImages": [],
+        "order": 46,
+        "time": null,
+        "createdAt": "2034-01-01T00:00:00.000Z",
+        "customPoi": null
+      },
+      "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"55555555-5555-7555-8555-555555555555\"}": {
+        "__typename": "GeneralTripPlanListGroupByDay",
+        "day": 1,
+        "tripId": "55555555-5555-7555-8555-555555555555",
+        "plans": [
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000002\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000003\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000005\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000006\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000007\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+          },
+          {
+            "__ref": "GeneralTripPlan:{\"id\":\"55555555-0000-7000-8000-000000000008\",\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+          }
+        ]
+      },
+      "ROOT_QUERY": {
+        "__typename": "Query",
+        "getGeneralTripById({\"id\":\"55555555-5555-7555-8555-555555555555\"})": {
+          "__ref": "GeneralTrip:55555555-5555-7555-8555-555555555555"
+        },
+        "getGeneralTripPlansByTripIdAndDay({\"day\":1,\"tripId\":\"55555555-5555-7555-8555-555555555555\"})": {
+          "__typename": "GeneralTripPlanList",
+          "items": [
+            {
+              "__ref": "GeneralTripPlanListGroupByDay:{\"day\":1,\"tripId\":\"55555555-5555-7555-8555-555555555555\"}"
+            }
+          ]
+        },
+        "getTripEditPermission({\"tripId\":\"55555555-5555-7555-8555-555555555555\"})": {
+          "__typename": "TripEditPermission",
+          "editable": true,
+          "isTripOwner": true
+        }
+      },
+      "__metadata": {
+        "timestamp": 1795399154057
+      }
+    }
+  }
+}
