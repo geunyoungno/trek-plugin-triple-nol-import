@@ -8,7 +8,9 @@ import { ImportOpSchema, type ImportOp } from './ops';
 // - 같은 사용자·야놀자 여행에는 줄이 하나뿐이다 (UNIQUE). start 가 이 줄을 먼저 잡아 두 번 누르기를 막는다.
 // - step 은 lease_until 로 실행권을 잡는다. 탭 두 개가 같은 job 을 동시에 돌리지 않게.
 // - 작업 하나를 마칠 때마다 진행 위치를 저장한다. 중간에 끊겨도 다음 step 이 그다음 작업부터 한다.
-// - 끝나면 작업 목록(메모 같은 개인 내용)을 지우고 요약만 남긴다.
+// - 끝나면 작업 목록(ops: 메모·장소 내용 전부)을 지운다. 남는 것은 요약(제목·상태·개수·TREK 여행 id)과
+//   건너뛴 항목 목록(일차·종류·이름·이유)뿐이다. 건너뛴 목록은 화면에 다시 보여 주려고 남긴다.
+//   계정이 지워지면 deleteUserData 가, TREK 에서 여행을 지우면 /imports 가 줄째 지운다.
 
 export type JobStatus = 'creating' | 'running' | 'failed' | 'done';
 
