@@ -231,6 +231,18 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 - 알아 둘 것: 후쿠오카 1일차가 야놀자는 "메모, 메모, 항공편" 인데 TREK 은 "메모, 항공편, 메모" 로 보인다.
   TREK 이 항공편을 첫 메모와 같은 자리(-0.5)에 둔다. 항공편 자리는 플러그인이 정할 수 없다.
 
+### 3-1. zip 파일로 가져오기 (계획 `docs/superpowers/plans/2026-11-23-zip-import.md`)
+
+쿠키를 TREK 에 넣지 않는 방법 (사용자 결정 2026-11-23). 맥의 내보내기 도구가 `--zip` 으로 `nol-trips.zip`
+(형식 `trek-nol-import` v1) 을 만들고, `--with-photos` 일 때만 사진을 넣는다. 화면은 zip 을 60,000자씩 잘라
+`/upload/chunk` 로 보내고(플러그인 요청 본문 100KB 제한, server `bootstrap.ts`), 서버가 `/upload/finish` 에서 풀어
+자체 DB 에 둔다. `/import/start` 에 `{ source: 'file', uploadId, tripId }` 를 주면 쿠키·야놀자 요청 없이 시작한다.
+NAS 가 Cloudflare 에 막혀도 이 방법은 쓸 수 있다.
+
+2026-11-23 로컬 TREK 확인: 받아 둔 원본으로 만든 실제 18개 zip(사진 없음, 250KB)을 올려 미야코지마를
+가져왔고(장소 15, 사진 0, 직접 입력한 장소 태그 확인), 사진 포함 zip(목포, 사진 5장)으로 목포를 가져와 사진 5장이
+장소에 붙었다. 내보내기 도구의 실제 야놀자 경로(조회 → zip)는 가짜 서버로만 확인했다.
+
 ### 4. 대표 사진 — MCP 연동 시 켜지는 기능 (사용자 결정 2026-11-23)
 
 플러그인 `ctx` 로는 장소 대표 사진을 정할 수 없다. TREK 의 MCP 도구 `set_place_image_from_file`(첨부 사진을 복사해
