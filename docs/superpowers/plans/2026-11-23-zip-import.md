@@ -19,7 +19,7 @@
   `trips/<id>.json` = `{ trip: NolTrip, photos: { [url]: 'photos/<이름>' } }`, `photos/<sha1(url)>.<jpg|png|webp|gif>`.
 - 내보내기 쓰기는 무압축(STORE), 읽기는 STORE 와 DEFLATE 를 받는다(다른 도구로 다시 묶어도 되게). 암호화·zip64 는 거절한다.
 - TREK 플러그인 요청 본문 상한 100KB (server `bootstrap.ts` `express.json({ limit: '100kb' })`). 조각 하나는 base64 **60,000자** 이하.
-- 올리는 zip 상한 **150MB**. 플러그인 DB 상한 256MB, 문장 하나 2초. 업로드 기록은 **24시간** 뒤 지운다.
+- 올리는 zip 상한 **30MB** (리뷰 뒤 150MB 에서 낮춤: TREK 플러그인 프로세스 RSS 300MB·힙 192MB 상한, server plugin-supervisor.ts). 플러그인 DB 상한 256MB, 문장 하나 2초. 업로드 기록은 **24시간** 뒤 지운다.
 - 사진 없는 zip 으로 가져오면 사진 작업을 만들지 않는다(사진 주소에서 받지도 않는다).
 - 같은 야놀자 여행은 쿠키로 가져왔든 파일로 가져왔든 한 번만 (기존 `UNIQUE(user_id, nol_trip_id)`).
 - 코드 규칙(훅): `any` 금지, 반복문 대신 map/filter/reduce/재귀, 숫자는 이름 붙인 상수, 바깥 값은 zod, `switch` 대신 Record, 정규식 예시 주석. 테스트는 `test.each` 우선. 주석·문서 한국어.
@@ -143,7 +143,7 @@
   //     upload_trips(upload_id, trip_id, json TEXT, PRIMARY KEY(upload_id, trip_id)),
   //     upload_photos(upload_id, url, name, mimetype, data TEXT, PRIMARY KEY(upload_id, url))
   export const MAX_CHUNK_CHARS = 60_000;
-  export const MAX_UPLOAD_BYTES = 157_286_400;     // 150MB
+  export const MAX_UPLOAD_BYTES = 31_457_280;      // 30MB (리뷰 뒤 낮춤)
   export const UPLOAD_TTL_MS = 86_400_000;         // 24시간
   export class UploadError extends Error {}
   export function migrateUploads(ctx: PluginContext): Promise<void>;

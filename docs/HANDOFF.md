@@ -238,6 +238,9 @@ Admin → Plugins 에서 올리고 켠 뒤, Settings → Plugins 에 쿠키를 �
 `/upload/chunk` 로 보내고(플러그인 요청 본문 100KB 제한, server `bootstrap.ts`), 서버가 `/upload/finish` 에서 풀어
 자체 DB 에 둔다. `/import/start` 에 `{ source: 'file', uploadId, tripId }` 를 주면 쿠키·야놀자 요청 없이 시작한다.
 NAS 가 Cloudflare 에 막혀도 이 방법은 쓸 수 있다.
+올리는 zip 은 **30MB** 까지다. TREK 이 플러그인 프로세스를 메모리(RSS 300MB, 힙 192MB)로 끊고 플러그인 DB 를
+256MB 로 막아서다. 풀 때 압축 폭탄은 선언 크기로 막는다(풀린 합 64MB). 새 업로드를 시작하면 기한 지난 것과 그
+사람의 이전 업로드를 지운다. 30MB 근처 파일을 실제 TREK 에서 올려 메모리를 재 보지는 않았다.
 
 2026-11-23 로컬 TREK 확인: 받아 둔 원본으로 만든 실제 18개 zip(사진 없음, 250KB)을 올려 미야코지마를
 가져왔고(장소 15, 사진 0, 직접 입력한 장소 태그 확인), 사진 포함 zip(목포, 사진 5장)으로 목포를 가져와 사진 5장이
