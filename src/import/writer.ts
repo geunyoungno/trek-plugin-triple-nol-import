@@ -56,7 +56,8 @@ const sleep = async (ms: number): Promise<void> => {
   });
 };
 
-const isRateLimited = (error: unknown): boolean =>
+/** TREK 이 ctx 호출을 호출 제한으로 거부한 오류인지 (db 호출도 같은 제한을 받는다). */
+export const isRateLimitError = (error: unknown): boolean =>
   error instanceof Error && error.message.toLowerCase().includes(RATE_LIMIT_TEXT);
 
 export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: number } = {}): TrekWriter {
@@ -71,7 +72,7 @@ export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: n
     try {
       return await run();
     } catch (error) {
-      throw isRateLimited(error) ? new RateLimitedError(error instanceof Error ? error.message : String(error)) : error;
+      throw isRateLimitError(error) ? new RateLimitedError(error instanceof Error ? error.message : String(error)) : error;
     }
   };
 
