@@ -43,8 +43,13 @@
     var BUSY_PAUSE_MS = 1000;
     // 서버가 계속 바쁘다고 하면(호출 제한·다른 탭이 실행 중) 이만큼만 기다리고 멈춘다. 약 30초.
     var MAX_BUSY_RETRIES = 30;
-    // TREK 은 라우트를 30초에 끊는데, 끊긴 요청은 화면에 답이 오지 않을 수 있다. 그보다 조금 길게 기다리고 포기한다.
-    var INVOKE_TIMEOUT_MS = 40000;
+    // TREK 화면은 trek.invoke 를 8초에 끊는다 (환경변수로 못 바꾼다). 서버는 끊긴 뒤에도 하던 일을 끝내므로,
+    // 끊기면 "아직 하는 중" 으로 보고 다시 부르거나 결과를 확인한다. 아래는 invoke 가 아예 답하지 않을 때의 안전장치.
+    var INVOKE_TIMEOUT_MS = 15000;
+    var NO_ANSWER = '서버 응답이 없습니다. 잠시 뒤 "이어 하기" 로 계속해 주세요.';
+    // 끊긴 요청을 다시 부르기 전에 쉬는 시간과 횟수 (합쳐 약 30초)
+    var CUT_PAUSE_MS = 2000;
+    var CUT_RETRIES = 15;
     var STATUS_LABEL = { done: '가져옴', running: '진행 중', failed: '실패', creating: '시작 중' };
     // TREK 은 플러그인 요청 본문을 100KB 로 막는다. 파일은 base64 를 이만큼씩 잘라 보낸다 (서버와 같은 값).
     var MAX_CHUNK_CHARS = 60000;
@@ -53,7 +58,6 @@
     // 조각 하나가 실패하면(바쁨·일시 오류) 이만큼 다시 보낸다. 그래도 안 되면 건너뛰고, finish 가 빠진 조각을 알려 주면 그것만 다시 보낸다.
     var CHUNK_ATTEMPTS = 3;
     var CHUNK_RETRY_MS = 1000;
-    var FINISH_ATTEMPTS = 5;
 
     var statusEl = document.getElementById('status');
     var countEl = document.getElementById('count');
@@ -72,8 +76,14 @@
     function call(sub, opts) {
       return Promise.race([
         trek.invoke(sub, opts),
-        sleep(INVOKE_TIMEOUT_MS).then(function () { throw new Error('서버 응답이 없습니다. 잠시 뒤 "이어 하기" 로 계속해 주세요.'); }),
+        sleep(INVOKE_TIMEOUT_MS).then(function () { throw new Error(NO_ANSWER); }),
       ]);
+    }
+
+    // 화면이 기다리다 끊은 것인지 (서버는 아직 하는 중일 수 있다). axios 는 "timeout of 8000ms exceeded" 로 끊는다.
+    function isCutOff(e) {
+      var message = (e && e.message) || '';
+      return message === NO_ANSWER || /timeout/i.test(message);
     }
 
     // 서버에 남은 이 여행의 가져오기 기록으로 줄을 다시 그린다 (시작이 끊겼어도 이어 하기를 띄우려고).
@@ -177,7 +187,14 @@
     async function runSteps(r, jobId) {
       var busyRetries = 0;
       for (;;) {
-        var res = await call('/import/step', { method: 'POST', body: { jobId: jobId } });
+        var res;
+        try {
+          res = await call('/import/step', { method: 'POST', body: { jobId: jobId } });
+        } catch (e) {
+          if (!isCutOff(e)) throw e;
+          // 끊긴 step 은 서버가 끝까지 하고 잠금을 푼다. 그동안 부르면 busy 이므로 같은 방식으로 기다린다.
+          res = { ok: false, code: 'busy' };
+        }
         if (!res.ok && res.code === 'busy') {
           busyRetries += 1;
           if (busyRetries > MAX_BUSY_RETRIES) {
@@ -199,12 +216,32 @@
       }
     }
 
+    // 가져오기 목록에서 이 여행의 작업이 시작 중(creating)을 벗어날 때까지 기다린다. 끝내 없으면 null.
+    async function waitForJob(r) {
+      for (var attempt = 0; attempt < CUT_RETRIES; attempt++) {
+        await sleep(CUT_PAUSE_MS);
+        try {
+          var imports = await call('/imports');
+          var job = imports.ok ? imports.jobs.filter(function (j) { return j.nolTripId === r.trip.id; })[0] : null;
+          if (job && job.status !== 'creating') return job;
+        } catch (e) {
+          // 목록도 끊기면 조금 더 기다려 본다.
+        }
+      }
+      return null;
+    }
+
     async function importOne(r) {
       r.progress.textContent = r.startBody.source === 'file' ? '가져오기를 준비하는 중…' : '야놀자에서 일정을 받는 중…';
       var res;
       try {
         res = await call('/import/start', { method: 'POST', body: r.startBody });
       } catch (e) {
+        if (isCutOff(e)) {
+          // 화면만 끊겼고 서버는 시작을 이어 가는 중일 수 있다. 작업이 생기면 그대로 이어서 가져온다.
+          var started = await waitForJob(r);
+          if (started) { showJob(r, started); if (started.status === 'running') await runSteps(r, started.id); return; }
+        }
         // 시작이 서버에서는 끝났을 수 있다. 남은 기록이 있으면 "이어 하기" 가 뜬다.
         trek.notify('error', r.trip.title + ': ' + e.message);
         await refreshJob(r);
@@ -311,12 +348,19 @@
       }
     }
 
-    // 서버가 바쁘다(TREK 호출 제한)고 하면 조금 쉬었다 다시 부른다. 조각은 서버에 그대로 있어 다시 불러도 된다.
+    // 서버가 바쁘다(호출 제한·다른 요청이 푸는 중)고 하거나 8초에 끊기면 조금 쉬었다 다시 부른다.
+    // 서버는 푸는 동안 잠금을 걸어 두므로 다시 불러도 두 번 풀지 않고, 다 풀었으면 결과를 바로 준다.
     async function finishUpload(uploadId) {
       for (var attempt = 1; ; attempt++) {
-        var done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
-        if (done.ok || done.code !== 'busy' || attempt >= FINISH_ATTEMPTS) return done;
-        await sleep(CHUNK_RETRY_MS * attempt);
+        var done = null;
+        try {
+          done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
+        } catch (e) {
+          if (!isCutOff(e) || attempt >= CUT_RETRIES) throw e;
+        }
+        if (done && (done.ok || done.code !== 'busy')) return done;
+        if (attempt >= CUT_RETRIES) return done || { ok: false, code: 'busy', message: '파일을 푸는 데 너무 오래 걸립니다. 다시 올려 주세요.' };
+        await sleep(CUT_PAUSE_MS);
       }
     }
 
