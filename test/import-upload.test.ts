@@ -9,6 +9,7 @@ import {
   MAX_CHUNK_CHARS,
   migrateUploads,
   saveChunk,
+  UNPACK_LEASE_MS,
   UPLOAD_TTL_MS,
   UploadError,
   uploadedPhoto,
@@ -77,6 +78,23 @@ describe('업로드 저장소', () => {
     expect(await finishUpload(state.ctx, ME, UPLOAD_ID)).toEqual({ kind: 'incomplete', missing: [SECOND] });
     await send(text);
     expect(await finishUpload(state.ctx, ME, UPLOAD_ID)).toMatchObject({ kind: 'ok', withPhotos: false });
+  });
+
+  test('푸는 중에 finish 를 또 부르면 busy 이고, 앞의 것은 끝까지 간다 (화면은 8초에 끊겨 다시 부른다)', async () => {
+    await send(bundleText(true));
+    const [first, second] = await Promise.all([
+      finishUpload(state.ctx, ME, UPLOAD_ID, NOW),
+      finishUpload(state.ctx, ME, UPLOAD_ID, NOW),
+    ]);
+    expect([first.kind, second.kind].sort()).toEqual(['busy', 'ok']);
+    expect(await finishUpload(state.ctx, ME, UPLOAD_ID, NOW)).toMatchObject({ kind: 'ok', withPhotos: true });
+  });
+
+  test('푸는 도중 멈춘 업로드는 잠금 시간이 지나면 다시 풀 수 있다', async () => {
+    await send(bundleText(false));
+    await state.ctx.db.exec('UPDATE uploads SET unpack_until = ? WHERE id = ?', NOW + UNPACK_LEASE_MS, UPLOAD_ID);
+    expect(await finishUpload(state.ctx, ME, UPLOAD_ID, NOW)).toEqual({ kind: 'busy' });
+    expect(await finishUpload(state.ctx, ME, UPLOAD_ID, NOW + UNPACK_LEASE_MS + 1)).toMatchObject({ kind: 'ok' });
   });
 
   test('zip 이 아니면 invalid', async () => {

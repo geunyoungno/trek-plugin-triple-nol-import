@@ -420,7 +420,8 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
             if (!body.success) return softFail(ErrorCode.BadUpload, { message: '올린 파일을 찾지 못했습니다.' });
             try {
               await dropExpiredUploads(ctx, now());
-              const result = await finishUpload(ctx, userId, body.data.uploadId);
+              const result = await finishUpload(ctx, userId, body.data.uploadId, now());
+              if (result.kind === 'busy') return softFail(ErrorCode.Busy);
               if (result.kind === 'incomplete') return softFail(ErrorCode.Incomplete, { missing: result.missing });
               if (result.kind === 'invalid') return softFail(ErrorCode.BadFile, { message: result.message });
               return respond(HTTP_OK, { ok: true, withPhotos: result.withPhotos, trips: result.trips });

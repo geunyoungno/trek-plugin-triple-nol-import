@@ -39,7 +39,15 @@ export class UploadError extends Error {
 export type FinishResult =
   | { readonly kind: 'ok'; readonly withPhotos: boolean; readonly trips: readonly BundleSummary[] }
   | { readonly kind: 'incomplete'; readonly missing: readonly number[] }
-  | { readonly kind: 'invalid'; readonly message: string };
+  | { readonly kind: 'invalid'; readonly message: string }
+  /** 다른 요청이 이 업로드를 푸는 중이다 (화면이 8초에 끊겨 다시 부른 경우). 조금 뒤 다시 부르면 된다. */
+  | { readonly kind: 'busy' };
+
+/**
+ * 푸는 동안 걸어 두는 잠금. TREK 은 라우트를 30초에 끊으므로 그보다 길게 잡아,
+ * 끊겨 멈춘 풀기도 이 시간이 지나면 다시 풀 수 있게 한다.
+ */
+export const UNPACK_LEASE_MS = 40_000;
 
 const MIGRATIONS: readonly (readonly [string, string])[] = [
   [
@@ -62,6 +70,7 @@ const MIGRATIONS: readonly (readonly [string, string])[] = [
     `CREATE TABLE IF NOT EXISTS upload_photos (upload_id TEXT NOT NULL, url TEXT NOT NULL, name TEXT NOT NULL,
       mimetype TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (upload_id, url))`,
   ],
+  ['uploads-unpack-v1', 'ALTER TABLE uploads ADD COLUMN unpack_until INTEGER'],
 ];
 
 const UploadRowSchema = z.looseObject({
@@ -174,29 +183,49 @@ const assemble = async (ctx: PluginContext, uploadId: string, total: number): Pr
 
 const markInvalid = async (ctx: PluginContext, uploadId: string, message: string): Promise<FinishResult> => {
   await ctx.db.tx([
-    { sql: "UPDATE uploads SET status = 'invalid', error = ? WHERE id = ?", args: [message, uploadId] },
+    { sql: "UPDATE uploads SET status = 'invalid', error = ?, unpack_until = NULL WHERE id = ?", args: [message, uploadId] },
     { sql: 'DELETE FROM upload_chunks WHERE upload_id = ?', args: [uploadId] },
   ]);
   return { kind: 'invalid', message };
 };
 
 /** 조각을 이어 붙여 풀고 여행·사진을 둔다. 이미 풀었으면 같은 결과를 다시 준다. */
-export async function finishUpload(ctx: PluginContext, userId: number, uploadId: string): Promise<FinishResult> {
-  const row = await ownUpload(ctx, userId, uploadId);
-  if (!row) return { kind: 'invalid', message: '올린 파일을 찾지 못했습니다. 처음부터 다시 올려 주세요.' };
+/** 다 풀었거나 풀지 못한 업로드의 결과. 아직 받는 중이면 null. */
+const settled = async (ctx: PluginContext, row: z.infer<typeof UploadRowSchema>): Promise<FinishResult | null> => {
   if (row.status === 'invalid') return { kind: 'invalid', message: row.error ?? '올린 파일을 읽지 못했습니다.' };
-  if (row.status === 'ready') return { kind: 'ok', withPhotos: row.with_photos > NO_CHANGE, trips: await readySummaries(ctx, uploadId) };
+  if (row.status === 'ready') return { kind: 'ok', withPhotos: row.with_photos > NO_CHANGE, trips: await readySummaries(ctx, row.id) };
+  return null;
+};
 
+/** 푸는 잠금을 잡는다. 이미 다른 요청이 잡고 있으면 false. */
+const claimUnpack = async (ctx: PluginContext, userId: number, uploadId: string, now: number): Promise<boolean> => {
+  const { changes } = await ctx.db.exec(
+    `UPDATE uploads SET unpack_until = ?
+     WHERE id = ? AND user_id = ? AND status = 'receiving' AND (unpack_until IS NULL OR unpack_until < ?)`,
+    now + UNPACK_LEASE_MS,
+    uploadId,
+    userId,
+    now,
+  );
+  return changes > NO_CHANGE;
+};
+
+const releaseUnpack = async (ctx: PluginContext, uploadId: string): Promise<void> => {
+  await ctx.db.exec('UPDATE uploads SET unpack_until = NULL WHERE id = ?', uploadId);
+};
+
+/** 잠금을 잡은 뒤에 조각을 확인하고 푼다 (잡기 전에 보면 다른 요청이 지우는 중인 조각을 빠졌다고 볼 수 있다). */
+const unpack = async (ctx: PluginContext, uploadId: string, total: number): Promise<FinishResult> => {
   const present = new Set(
     z
       .array(IndexRowSchema)
       .parse(await ctx.db.query('SELECT idx FROM upload_chunks WHERE upload_id = ?', uploadId))
       .map((chunk) => chunk.idx),
   );
-  const missing = Array.from({ length: row.total }, (_, index) => index).filter((index) => !present.has(index));
+  const missing = Array.from({ length: total }, (_, index) => index).filter((index) => !present.has(index));
   if (missing.length) return { kind: 'incomplete', missing };
 
-  const archive = await assemble(ctx, uploadId, row.total);
+  const archive = await assemble(ctx, uploadId, total);
   // 다 읽었으면 조각은 바로 지운다 (풀어 둔 여행·사진과 함께 DB 를 두 배로 쓰지 않게).
   await ctx.db.exec('DELETE FROM upload_chunks WHERE upload_id = ?', uploadId);
   const bundle = ((): ReturnType<typeof readBundle> | string => {
@@ -226,9 +255,34 @@ export async function finishUpload(ctx: PluginContext, userId: number, uploadId:
     ),
     PHOTO_BATCH,
   );
-  await ctx.db.exec("UPDATE uploads SET status = 'ready', with_photos = ? WHERE id = ?", bundle.withPhotos ? 1 : 0, uploadId);
+  await ctx.db.exec(
+    "UPDATE uploads SET status = 'ready', with_photos = ?, unpack_until = NULL WHERE id = ?",
+    bundle.withPhotos ? 1 : 0,
+    uploadId,
+  );
   return { kind: 'ok', withPhotos: bundle.withPhotos, trips: bundle.summaries };
+};
+
+export async function finishUpload(ctx: PluginContext, userId: number, uploadId: string, now = Date.now()): Promise<FinishResult> {
+  const row = await ownUpload(ctx, userId, uploadId);
+  if (!row) return { kind: 'invalid', message: '올린 파일을 찾지 못했습니다. 처음부터 다시 올려 주세요.' };
+  const done = await settled(ctx, row);
+  if (done) return done;
+  if (!(await claimUnpack(ctx, userId, uploadId, now))) {
+    // 잡지 못한 사이에 다른 요청이 끝냈을 수 있다.
+    const latest = await ownUpload(ctx, userId, uploadId);
+    return (latest && (await settled(ctx, latest))) ?? { kind: 'busy' };
+  }
+  try {
+    const result = await unpack(ctx, uploadId, row.total);
+    if (result.kind === 'incomplete') await releaseUnpack(ctx, uploadId);
+    return result;
+  } catch (error) {
+    await releaseUnpack(ctx, uploadId);
+    throw error;
+  }
 }
+
 
 /** 올린 여행 하나와 묶음의 사진 포함 여부. 남의 업로드거나 없으면 null. */
 export async function uploadedTrip(
