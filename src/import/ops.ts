@@ -37,6 +37,8 @@ export type ImportOp =
       readonly description: string | null;
       /** 있으면 사진 주소에서 받지 않고 그 업로드(zip)에 든 사진을 쓴다 */
       readonly uploadId?: string;
+      /** 여행 파일 이름 (확장자 없이). 이 필드가 생기기 전에 저장된 작업에는 없어 받은 이름을 그대로 쓴다. */
+      readonly fileName?: string;
     }
   | { readonly kind: 'finish' };
 
@@ -104,6 +106,7 @@ export const ImportOpSchema: z.ZodType<ImportOp> = z.discriminatedUnion('kind', 
     placeKey: nullableText,
     description: nullableText,
     uploadId: z.string().optional(),
+    fileName: z.string().optional(),
   }),
   z.object({ kind: z.literal('finish') }),
 ]);
@@ -126,6 +129,7 @@ const photoOps = (plan: TrekImportPlan, source: PhotoSource): readonly ImportOp[
         url: photo.url,
         placeKey: photo.placeKey,
         description: photo.description,
+        fileName: photo.fileName,
         ...(source.kind === 'upload' ? { uploadId: source.uploadId } : {}),
       }));
 

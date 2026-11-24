@@ -1,5 +1,6 @@
 import type { NolDay, NolMemoImage, NolPlan, NolTrip } from '../nol/parse';
 import { toFlightInput, type TrekFlightInput } from './flight';
+import { photoFileNames } from './photo-name';
 import { clip, toPlaceDraft, type TrekPlaceDraft } from './place';
 
 // NolTrip(정리된 야놀자 여행) → TREK 에 넣을 계획.
@@ -43,6 +44,17 @@ export interface TrekPhotoDraft {
   readonly url: string;
   readonly placeKey: string | null;
   readonly description: string | null;
+  /** 여행 파일 이름 (확장자 없이). 확장자는 받은 사진에서 정한다. photo-name.ts */
+  readonly fileName: string;
+}
+
+/** 이름을 정하기 전의 사진. 나온 날과 메모 사진인지를 함께 둔다. */
+interface PhotoCandidate {
+  readonly url: string;
+  readonly placeKey: string | null;
+  readonly description: string | null;
+  readonly day: number | null;
+  readonly memo: boolean;
 }
 
 /** 숙박 구간 후보. 같은 숙소가 일정에 나온 첫날~마지막 날. 실제로 만들지는 가져오기 쪽에서 정한다. */
@@ -83,7 +95,7 @@ interface DayResult {
   readonly items: readonly TrekDayItem[];
   readonly places: readonly TrekPlaceDraft[];
   readonly flights: readonly TrekFlightInput[];
-  readonly photos: readonly TrekPhotoDraft[];
+  readonly photos: readonly PhotoCandidate[];
   readonly skipped: readonly SkippedItem[];
   /** 지금까지 배치한 장소 수 (메모 자리 계산용) */
   readonly assigned: number;
@@ -93,8 +105,8 @@ interface DayResult {
 
 const EMPTY_DAY: DayResult = { items: [], places: [], flights: [], photos: [], skipped: [], assigned: 0, notesInGap: 0 };
 
-const memoPhotos = (images: readonly NolMemoImage[], placeKey: string | null, memo: string | null): TrekPhotoDraft[] =>
-  images.map((image) => ({ url: image.url, placeKey, description: memo }));
+const memoPhotos = (images: readonly NolMemoImage[], day: number, placeKey: string | null, memo: string | null): PhotoCandidate[] =>
+  images.map((image) => ({ url: image.url, placeKey, description: memo, day, memo: true }));
 
 const skip = (state: DayResult, day: number, plan: NolPlan, label: string, reason: string): DayResult => ({
   ...state,
@@ -125,7 +137,7 @@ const PLAN_HANDLERS: PlanHandlers = {
       ...state,
       items: [...state.items, { kind: 'assign', placeKey: draft.key, notes: plan.memo }],
       places: [...state.places, draft],
-      photos: [...state.photos, ...memoPhotos(plan.memoImages, draft.key, plan.memo)],
+      photos: [...state.photos, ...memoPhotos(plan.memoImages, day, draft.key, plan.memo)],
       assigned: state.assigned + 1,
       notesInGap: 0,
     };
@@ -136,7 +148,7 @@ const PLAN_HANDLERS: PlanHandlers = {
     return {
       ...state,
       items: [...state.items, noteOf(plan.memo ?? '사진 메모', plan.memoImages.length, sortOrder)],
-      photos: [...state.photos, ...memoPhotos(plan.memoImages, null, plan.memo)],
+      photos: [...state.photos, ...memoPhotos(plan.memoImages, day, null, plan.memo)],
       notesInGap: state.notesInGap + 1,
     };
   },
@@ -211,25 +223,52 @@ const withDescriptionOption = (place: TrekPlaceDraft, options: PlanOptions): Tre
   options.namesInDescription === false ? { ...place, input: { ...place.input, description: place.introDescription } } : place;
 
 /** 정리된 야놀자 여행 하나를 TREK 가져오기 계획으로 바꾼다. */
-export function buildImportPlan(trip: NolTrip, options: PlanOptions = {}): TrekImportPlan {
-  const perDay = trip.days.map((day: NolDay) => ({ day, result: day.plans.reduce(addPlan(day.day), EMPTY_DAY) }));
+/** 사진마다 "여행_n일차_장소_메모k" 파일 이름을 붙인다 (photo-name.ts). */
+const namedPhotos = (
+  tripTitle: string,
+  photos: readonly PhotoCandidate[],
+  places: readonly TrekPlaceDraft[],
+): TrekPhotoDraft[] => {
+  const placeNames = new Map(places.map((place) => [place.key, place.input.name]));
+  const names = photoFileNames(
+    tripTitle,
+    photos.map((photo) => ({
+      day: photo.day,
+      placeName: photo.placeKey === null ? null : (placeNames.get(photo.placeKey) ?? null),
+      memo: photo.memo,
+    })),
+  );
+  return photos.map((photo, index) => ({
+    url: photo.url,
+    placeKey: photo.placeKey,
+    description: photo.description,
+    fileName: names[index] ?? '',
+  }));
+};
+
+export function buildImportPlan(source: NolTrip, options: PlanOptions = {}): TrekImportPlan {
+  const perDay = source.days.map((day: NolDay) => ({ day, result: day.plans.reduce(addPlan(day.day), EMPTY_DAY) }));
   const days = perDay.map(({ day, result }) => ({ day: day.day, date: day.date, items: result.items }));
   const places = uniqueBy(
     perDay.flatMap(({ result }) => result.places),
     (place) => place.key,
   ).map((place) => withDescriptionOption(place, options));
+  const firstDayOf = (placeKey: string): number | null =>
+    days.find((day) => day.items.some((item) => item.kind === 'assign' && item.placeKey === placeKey))?.day ?? null;
   const placePhotos = places
     .filter((place): place is TrekPlaceDraft & { photoUrl: string } => Boolean(place.photoUrl))
-    .map((place) => ({ url: place.photoUrl, placeKey: place.key, description: null }));
+    .map((place): PhotoCandidate => ({ url: place.photoUrl, placeKey: place.key, description: null, day: firstDayOf(place.key), memo: false }));
+  const trip = tripInputOf(source);
   return {
-    nolTripId: trip.id,
-    trip: tripInputOf(trip),
+    nolTripId: source.id,
+    trip,
     places,
     days,
     flights: perDay.flatMap(({ result }) => result.flights),
-    photos: uniqueBy(
-      [...placePhotos, ...perDay.flatMap(({ result }) => result.photos)],
-      (photo) => `${photo.placeKey ?? ''}|${photo.url}`,
+    photos: namedPhotos(
+      trip.title,
+      uniqueBy([...placePhotos, ...perDay.flatMap(({ result }) => result.photos)], (photo) => `${photo.placeKey ?? ''}|${photo.url}`),
+      places,
     ),
     stays: staysOf(days, places),
     skipped: perDay.flatMap(({ result }) => result.skipped),

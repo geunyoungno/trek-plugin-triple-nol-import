@@ -41,10 +41,13 @@ interface FakeWriter {
   readonly calls: string[];
   /** n 번째 쓰기 호출(0부터)에서 던질 오류 */
   readonly failAt: Map<number, Error>;
+  /** 붙인 사진의 파일 이름 */
+  readonly fileNames: string[];
 }
 
 const fakeWriter = (): FakeWriter => {
   const calls: string[] = [];
+  const fileNames: string[] = [];
   const failAt = new Map<number, Error>();
   const counter = { places: 0 };
   const write = async (name: string): Promise<void> => {
@@ -72,10 +75,13 @@ const fakeWriter = (): FakeWriter => {
     createFlight: async () => write('flight'),
     createStay: async () => write('stay'),
     setPlaceDetails: async () => write('details'),
-    attachFile: async () => write('photo'),
+    attachFile: async (_trip, file) => {
+      fileNames.push(file.name);
+      await write('photo');
+    },
     setMeta: async (_trip, key, value) => write(`meta:${key}=${value}`),
   };
-  return { writer, calls, failAt };
+  return { writer, calls, failAt, fileNames };
 };
 
 const clock = (tick: number): (() => number) => {
@@ -117,6 +123,12 @@ describe('runStep', () => {
 
   const expectedCalls = (): string[] =>
     fukuokaOps().map((op) => (op.kind === 'finish' ? `meta:${META_IMPORT_STATUS}=done` : op.kind));
+
+  test('사진 파일 이름은 받은 사진의 확장자를 살려 "여행_일차_메모n" 으로 붙인다', async () => {
+    const fake = fakeWriter();
+    await step(fake, clock(TICK_SMALL));
+    expect(fake.fileNames).toEqual(['후쿠오카 여행_1일차_메모1.jpg']);
+  });
 
   test('예산이 넉넉하면 한 번에 끝나고 done, 작업 목록이 비워진다', async () => {
     const fake = fakeWriter();

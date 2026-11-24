@@ -141,7 +141,8 @@ const HANDLERS: Handlers = {
   },
   photo: async (op, state, { writer, getPhoto, getUploadedPhoto }) => {
     try {
-      const file = op.uploadId ? await getUploadedPhoto(op.uploadId, op.url) : await getPhoto(op.url, state.cursor);
+      const received = op.uploadId ? await getUploadedPhoto(op.uploadId, op.url) : await getPhoto(op.url, state.cursor);
+      const file = op.fileName ? { ...received, name: `${op.fileName}${extensionOf(received.name)}` } : received;
       const placeId = op.placeKey === null ? null : (state.placeIds[op.placeKey] ?? null);
       await writer.attachFile(tripIdOf(state), file, placeId, op.description);
       return {};
@@ -156,6 +157,12 @@ const HANDLERS: Handlers = {
     await writer.setMeta(tripIdOf(state), META_IMPORT_STATUS, 'done');
     return { finished: true };
   },
+};
+
+/** 받은 사진 이름의 확장자: 'photo-3.jpg' → '.jpg'. 점이 없으면 빈 문자열. */
+const extensionOf = (name: string): string => {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.slice(dot);
 };
 
 const handle = async (op: ImportOp, state: RunState, deps: Deps): Promise<OpResult> => {

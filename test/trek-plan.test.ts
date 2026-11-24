@@ -31,6 +31,8 @@ const JEONJU_PLACES = 2;
 const HOTEL_ASSIGNED_TWICE = 2;
 /** 첫 장소 앞에 놓인 메모의 자리 (장소 0개 - 0.5) */
 const BEFORE_FIRST_PLACE = -0.5;
+const DAY_TWO = 2;
+const DAY_THREE = 3;
 
 describe('buildImportPlan', () => {
   test.each([
@@ -66,9 +68,9 @@ describe('buildImportPlan', () => {
   });
 
   test.each([
-    { name: '여러 날에 나오면 첫날~마지막 날', days: [[0], [], [0]], stays: [[1, 3]] },
-    { name: '한 날에만 나오면 그날~다음 날 (1박)', days: [[0], [], []], stays: [[1, 2]] },
-    { name: '마지막 날에만 나오면 그날 하루', days: [[], [], [1]], stays: [[3, 3]] },
+    { name: '여러 날에 나오면 첫날~마지막 날', days: [[0], [], [0]], stays: [[FIRST_DAY, DAY_THREE]] },
+    { name: '한 날에만 나오면 그날~다음 날 (1박)', days: [[0], [], []], stays: [[FIRST_DAY, DAY_TWO]] },
+    { name: '마지막 날에만 나오면 그날 하루', days: [[], [], [1]], stays: [[DAY_THREE, DAY_THREE]] },
   ])('숙박 구간: $name', ({ days, stays }) => {
     const hotels = tripFrom('jeonju-day1.json').days[0]?.plans ?? [];
     const trip = {
@@ -96,6 +98,8 @@ describe('buildImportPlan', () => {
   test('지역·분류·출처는 설명에서 빼고 "라벨:값" 태그로, 소개와 다른 언어 이름은 설명에 남긴다', () => {
     const plan = buildImportPlan(tripFrom('danang-day1.json'));
     expect(plan.places.find((place) => place.input.name === '한시장')).toMatchObject({
+      // 상세 줄 라벨이 설명에 하나라도 있으면 맞는다. 예: '지역: 다낭' 은 맞고 '영어 이름: Han' 은 아니다.
+      // https://regex101.com/?regex=%EC%A7%80%EC%97%AD%3A%7C%EB%B6%84%EB%A5%98%3A%7C%EC%B6%9C%EC%B2%98%3A&testString=%EC%A7%80%EC%97%AD%3A%20%EB%8B%A4%EB%82%AD
       input: { description: expect.not.stringMatching(/지역:|분류:|출처:/) },
       tags: ['출처:트리플/NOL', '지역:다낭 시내', '분류:쇼핑'],
     });
@@ -125,6 +129,23 @@ describe('buildImportPlan', () => {
     ]);
   });
 
+  test.each([
+    { file: 'danang-day1.json', prefix: '다낭 여행_1일차_', memo: false },
+    { file: 'fukuoka-day1.json', prefix: '후쿠오카 여행_1일차_메모1', memo: true },
+  ])('$file 사진 파일 이름은 "$prefix…"', ({ file, prefix, memo }) => {
+    const plan = buildImportPlan(tripFrom(file));
+    expect(plan.photos.length).toBeGreaterThan(0);
+    plan.photos.forEach((photo) => {
+      expect(photo.fileName.startsWith(prefix)).toBe(true);
+      expect(photo.fileName.includes('메모')).toBe(memo);
+    });
+    // 장소 사진은 장소 이름이 들어간다
+    const placeNames = new Map(plan.places.map((place) => [place.key, place.input.name]));
+    plan.photos
+      .filter((photo) => photo.placeKey !== null)
+      .forEach((photo) => expect(photo.fileName).toContain(placeNames.get(photo.placeKey ?? '') ?? '?'));
+  });
+
   test('장소 대표 사진 주소는 넣지 않고, 받아서 붙일 사진으로만 남긴다', () => {
     const plan = buildImportPlan(tripFrom('danang-day1.json'));
     expect(plan.places.every((place) => !('image_url' in place.input))).toBe(true);
@@ -140,7 +161,7 @@ describe('buildImportPlan', () => {
       sortOrder: BEFORE_FIRST_PLACE,
     });
     expect(plan.photos.filter((photo) => photo.placeKey === null)).toEqual([
-      { url: 'https://example.com/memo-1.jpg', placeKey: null, description: '메모 예시 1' },
+      { url: 'https://example.com/memo-1.jpg', placeKey: null, description: '메모 예시 1', fileName: '후쿠오카 여행_1일차_메모1' },
     ]);
   });
 
