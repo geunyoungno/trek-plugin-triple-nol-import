@@ -200,7 +200,6 @@ const staysOf = (days: readonly TrekDayDraft[], places: readonly TrekPlaceDraft[
     });
 };
 
-/** 정리된 야놀자 여행 하나를 TREK 가져오기 계획으로 바꾼다. */
 /** 가져오기 설정 (플러그인 설정 → 사용자별) */
 export interface PlanOptions {
   /** 영어·현지 이름을 장소 설명에 넣는다 (기본 true) */
@@ -211,6 +210,7 @@ export interface PlanOptions {
 const withDescriptionOption = (place: TrekPlaceDraft, options: PlanOptions): TrekPlaceDraft =>
   options.namesInDescription === false ? { ...place, input: { ...place.input, description: place.introDescription } } : place;
 
+/** 정리된 야놀자 여행 하나를 TREK 가져오기 계획으로 바꾼다. */
 export function buildImportPlan(trip: NolTrip, options: PlanOptions = {}): TrekImportPlan {
   const perDay = trip.days.map((day: NolDay) => ({ day, result: day.plans.reduce(addPlan(day.day), EMPTY_DAY) }));
   const days = perDay.map(({ day, result }) => ({ day: day.day, date: day.date, items: result.items }));
