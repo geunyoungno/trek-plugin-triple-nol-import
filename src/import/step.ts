@@ -13,18 +13,22 @@ import { isRateLimitError, META_IMPORT_STATUS, RateLimitedError, type TrekWriter
 export interface StepBudget {
   readonly timeMs: number;
   readonly maxOps: number;
-  /** 이 시간이 지나면 사진 작업은 시작하지 않는다 (사진 하나가 최대 8초) */
+  /** 이 시간이 지나면 사진 작업은 시작하지 않는다 (사진 하나를 받는 데 최대 4초) */
   readonly photoCutoffMs: number;
   readonly now: () => number;
 }
 
-/** 라우트 30초 제한 안에서 저장·응답할 여유를 남긴다 */
-const STEP_TIME_MS = 20_000;
+/**
+ * TREK 화면은 플러그인 요청을 8초에 끊는다 (TREK client/src/api/client.ts 의 axios timeout, 환경변수로 못 바꾼다).
+ * 서버는 끊긴 뒤에도 그 step 을 끝까지 하지만 화면이 멈춰 보이므로, 한 step 을 8초 안에 넉넉히 끝낸다.
+ */
+const STEP_TIME_MS = 5_000;
 /** HANDOFF: 한 번에 호출 100번 안쪽 (작업 하나가 쓰기 1번 + 저장 1번) */
 const STEP_MAX_OPS = 80;
-const PHOTO_CUTOFF_MS = 10_000;
+/** 사진 받기(최대 4초)를 시작해도 8초 안에 끝나게 */
+const PHOTO_CUTOFF_MS = 2_000;
 export const STEP_BUDGET: Omit<StepBudget, 'now'> = { timeMs: STEP_TIME_MS, maxOps: STEP_MAX_OPS, photoCutoffMs: PHOTO_CUTOFF_MS };
-/** 한 step 이 30초 안에 끝나므로 그보다 길게. 화면이 닫혀 남은 잠금도 이만큼 지나면 풀린다. */
+/** 서버는 라우트를 30초에 끊으므로 그보다 길게. 화면이 닫혀 남은 잠금도 이만큼 지나면 풀린다. */
 export const LEASE_MS = 40_000;
 
 export type StepOutcome =

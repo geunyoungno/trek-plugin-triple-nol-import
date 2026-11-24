@@ -30,8 +30,8 @@ const EXTENSION_BY_TYPE: Readonly<Record<string, string>> = {
 };
 /** TREK 여행 파일 상한, 원본 10MB (10 × 1024 × 1024) */
 const MAX_BYTES = 10_485_760;
-/** 큰 사진 하나가 라우트의 30초를 다 쓰지 않게 */
-const FETCH_TIMEOUT_MS = 8_000;
+/** 사진 하나를 받다가 step 이 화면의 8초 제한을 넘지 않게 (step.ts PHOTO_CUTOFF_MS 와 함께 본다) */
+const FETCH_TIMEOUT_MS = 4_000;
 
 const hostOf = (url: string): string | null => {
   try {
