@@ -1,6 +1,7 @@
 import { definePlugin, type PluginContext, type PluginRequest, type PluginResponse } from 'trek-plugin-sdk';
 import { z } from 'zod';
 import { toOperations, type PhotoSource } from '../import/ops';
+import { callGate, pacedDb } from '../import/pace';
 import { fetchPhoto } from '../import/photo';
 import { runStep, STEP_BUDGET } from '../import/step';
 import {
@@ -15,6 +16,7 @@ import {
   type JobSummary,
 } from '../import/store';
 import {
+  DEFAULT_MIN_GAP_MS,
   isRateLimitError,
   META_IMPORT_STATUS,
   META_NOL_TRIP_ID,
@@ -186,6 +188,8 @@ const StepBodySchema = z.object({ jobId: z.string().min(1) });
 export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlugin> {
   const use = (ctx: PluginContext): PluginContext => (deps.wrapCtx ? deps.wrapCtx(ctx) : ctx);
   const now = deps.now ?? Date.now;
+  // 올리기 경로는 조각마다, 그리고 finish 에서 db 를 몰아서 부른다. 요청을 넘어 같은 문으로 간격을 둔다.
+  const uploadGate = callGate(deps.minGapMs ?? DEFAULT_MIN_GAP_MS);
   const writerFor = (ctx: PluginContext): TrekWriter =>
     trekWriterFrom(ctx, deps.minGapMs === undefined ? {} : { minGapMs: deps.minGapMs });
   const getPhoto: typeof fetchPhoto = (url, index) => fetchPhoto(url, index, deps.fetch ?? fetch);
@@ -391,7 +395,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         path: '/upload/chunk',
         auth: true,
         async handler(req, rawCtx): Promise<PluginResponse> {
-          const ctx = use(rawCtx);
+          const ctx = pacedDb(use(rawCtx), uploadGate);
           return withUser(req, async (userId) => {
             const body = ChunkBodySchema.safeParse(req.body);
             if (!body.success) return softFail(ErrorCode.BadUpload, { message: '파일 조각의 모양이 다릅니다.' });
@@ -410,7 +414,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         path: '/upload/finish',
         auth: true,
         async handler(req, rawCtx): Promise<PluginResponse> {
-          const ctx = use(rawCtx);
+          const ctx = pacedDb(use(rawCtx), uploadGate);
           return withUser(req, async (userId) => {
             const body = FinishBodySchema.safeParse(req.body);
             if (!body.success) return softFail(ErrorCode.BadUpload, { message: '올린 파일을 찾지 못했습니다.' });

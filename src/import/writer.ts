@@ -49,7 +49,7 @@ export const META_PLACE_DETAILS = 'nol_details';
  * 초당 20회 제한 아래로. 작업 하나가 TREK 쓰기 1번 + 진행 저장(db) 1번이고 db 도 같은 제한을 받으므로
  * 쓰기 사이를 100ms 로 둬 둘을 합쳐도 초당 20회를 넘지 않게 한다.
  */
-const DEFAULT_MIN_GAP_MS = 100;
+export const DEFAULT_MIN_GAP_MS = 100;
 /** 지워졌거나 접근할 수 없는 여행에 대해 TREK 이 주는 오류 코드 (server host/rpc-host.ts) */
 const FORBIDDEN_CODE = 'RESOURCE_FORBIDDEN';
 const RATE_LIMIT_TEXT = 'rate limit exceeded';

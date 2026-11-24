@@ -9,6 +9,7 @@ import { deleteUploadsOf, MAX_CHUNK_CHARS } from '../src/import/upload';
 import { createPlugin } from '../src/server/index';
 import { fakeTrip } from './helpers/fake-trips';
 import { IMPORT_GRANTS } from './helpers/grants';
+import { rateLimitedDb, type RateLimit } from './helpers/rate-limited-db';
 import { sqliteDb } from './helpers/sqlite-db';
 
 // 쿠키 없이, 내보내기 zip 을 올려 가져온다.
@@ -25,6 +26,9 @@ const LONG_ID = 'x'.repeat(ID_MAX + 1);
 const UPLOAD_ID = '6fc766a0-d735-479c-800e-f9139cd87213';
 const PIECES = 3;
 const SECOND = 1;
+/** 작은 호출 한도: 순간 3번, 그 뒤로 20ms 마다 1번. finish 는 이보다 많이 부른다. */
+const RATE_BURST = 3;
+const RATE_REFILL_MS = 20;
 const DEFAULT_CATEGORIES = ['Hotel', 'Restaurant', 'Attraction', 'Shopping', 'Transport', 'Activity', 'Bar/Cafe', 'Beach', 'Nature', 'Other'];
 
 const danang = fakeTrip('danang-day1.json');
@@ -74,9 +78,15 @@ describe('파일로 가져오기', () => {
     deleteUserData: (userId: number) => Promise<void>;
   } = { trips: {}, ctx: createMockHost().ctx, route: async () => ({ ok: false }), deleteUserData: async () => undefined };
 
-  const build = async (now?: () => number): Promise<void> => {
+  interface BuildOptions {
+    readonly now?: () => number;
+    /** 있으면 db 호출을 TREK 처럼 제한하고, 플러그인은 호출 사이를 minGapMs 만큼 둔다 */
+    readonly rateLimit?: RateLimit & { readonly minGapMs: number };
+  }
+
+  const build = async ({ now, rateLimit }: BuildOptions = {}): Promise<void> => {
     const trips: Record<number, TripFixture> = {};
-    const db = sqliteDb();
+    const db = rateLimit ? rateLimitedDb(sqliteDb(), rateLimit) : sqliteDb();
     const wrapCtx = (ctx: PluginContext): PluginContext => ({
       ...ctx,
       db,
@@ -88,7 +98,7 @@ describe('파일로 가져오기', () => {
     const fetchMustNotRun: typeof fetch = async () => {
       throw new Error('파일로 가져올 때는 바깥에 요청하지 않는다');
     };
-    const driver = host.run(createPlugin({ fetch: fetchMustNotRun, minGapMs: 0, wrapCtx, ...(now ? { now } : {}) }));
+    const driver = host.run(createPlugin({ fetch: fetchMustNotRun, minGapMs: rateLimit?.minGapMs ?? 0, wrapCtx, ...(now ? { now } : {}) }));
     await driver.load();
     state.trips = trips;
     state.ctx = wrapCtx(host.ctx);
@@ -148,6 +158,12 @@ describe('파일로 가져오기', () => {
     expect(onlyTrip().files).toHaveLength(urls.length);
   });
 
+  test('TREK 이 호출 수를 막아도 finish 는 호출 사이를 두어 끝까지 간다 (사진이 많으면 한꺼번에 부르다 막혔다)', async () => {
+    await build({ rateLimit: { burst: RATE_BURST, refillMs: RATE_REFILL_MS, minGapMs: RATE_REFILL_MS } });
+    await upload(zipText(urls));
+    expect(await state.route('/upload/finish', { uploadId: UPLOAD_ID })).toMatchObject({ ok: true, withPhotos: true });
+  });
+
   test('zip 에 없는 사진은 건너뛴 목록으로', async () => {
     await upload(zipText(urls.slice(SECOND)));
     await state.route('/upload/finish', { uploadId: UPLOAD_ID });
@@ -177,7 +193,7 @@ describe('파일로 가져오기', () => {
 
   test('시작이 오래 걸려도 파일로 가져올 때는 야놀자 탓으로 안내하지 않는다', async () => {
     const clock = { now: START };
-    await build(() => (clock.now += SLOW_TICK));
+    await build({ now: () => (clock.now += SLOW_TICK) });
     await upload(zipText([]));
     await state.route('/upload/finish', { uploadId: UPLOAD_ID });
     const started = await state.route('/import/start', { source: 'file', uploadId: UPLOAD_ID, tripId: danang.id });
