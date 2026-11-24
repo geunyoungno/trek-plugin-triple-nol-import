@@ -53,6 +53,7 @@
     // 조각 하나가 실패하면(바쁨·일시 오류) 이만큼 다시 보낸다. 그래도 안 되면 건너뛰고, finish 가 빠진 조각을 알려 주면 그것만 다시 보낸다.
     var CHUNK_ATTEMPTS = 3;
     var CHUNK_RETRY_MS = 1000;
+    var FINISH_ATTEMPTS = 5;
 
     var statusEl = document.getElementById('status');
     var countEl = document.getElementById('count');
@@ -224,6 +225,8 @@
       try {
         await work();
       } catch (e) {
+        // 알림은 곧 사라지므로 상태 줄에도 남긴다 ("올리는 중" 에 멈춘 것처럼 보이지 않게).
+        statusEl.textContent = '오류: ' + e.message;
         trek.notify('error', e.message);
       } finally {
         setBusy(false);
@@ -308,6 +311,15 @@
       }
     }
 
+    // 서버가 바쁘다(TREK 호출 제한)고 하면 조금 쉬었다 다시 부른다. 조각은 서버에 그대로 있어 다시 불러도 된다.
+    async function finishUpload(uploadId) {
+      for (var attempt = 1; ; attempt++) {
+        var done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
+        if (done.ok || done.code !== 'busy' || attempt >= FINISH_ATTEMPTS) return done;
+        await sleep(CHUNK_RETRY_MS * attempt);
+      }
+    }
+
     // zip 을 잘라 올리고 서버가 풀게 한다. 빠진 조각이 있으면 한 번 더 보낸다.
     async function uploadZip(file) {
       if (file.size > MAX_UPLOAD_BYTES) {
@@ -319,10 +331,12 @@
       if (!pieces.length) throw new Error('빈 파일입니다.');
       var uploadId = newUploadId();
       await sendChunks(uploadId, pieces, pieces.map(function (_, index) { return index; }));
-      var done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
+      statusEl.textContent = '올린 파일을 푸는 중…';
+      var done = await finishUpload(uploadId);
       if (!done.ok && done.code === 'incomplete') {
         await sendChunks(uploadId, pieces, done.missing);
-        done = await call('/upload/finish', { method: 'POST', body: { uploadId: uploadId } });
+        statusEl.textContent = '올린 파일을 푸는 중…';
+        done = await finishUpload(uploadId);
       }
       if (!done.ok) throw new Error(done.message || '파일을 올리지 못했습니다. 처음부터 다시 올려 주세요.');
       return { uploadId: uploadId, withPhotos: done.withPhotos, trips: done.trips };
