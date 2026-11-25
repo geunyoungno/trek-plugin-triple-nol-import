@@ -132,11 +132,11 @@ describe('buildImportPlan', () => {
   test.each([
     { file: 'danang-day1.json', prefix: '다낭 여행_1일차_', memo: false },
     { file: 'fukuoka-day1.json', prefix: '후쿠오카 여행_1일차_메모1', memo: true },
-  ])('$file 사진 파일 이름은 "$prefix…"', ({ file, prefix, memo }) => {
+  ])('$file 사진 파일 이름은 "시작일_$prefix…"', ({ file, prefix, memo }) => {
     const plan = buildImportPlan(tripFrom(file));
     expect(plan.photos.length).toBeGreaterThan(0);
     plan.photos.forEach((photo) => {
-      expect(photo.fileName.startsWith(prefix)).toBe(true);
+      expect(photo.fileName.startsWith(`${plan.trip.start_date}_${prefix}`)).toBe(true);
       expect(photo.fileName.includes('메모')).toBe(memo);
     });
     // 장소 사진은 장소 이름이 들어간다
@@ -161,7 +161,7 @@ describe('buildImportPlan', () => {
       sortOrder: BEFORE_FIRST_PLACE,
     });
     expect(plan.photos.filter((photo) => photo.placeKey === null)).toEqual([
-      { url: 'https://example.com/memo-1.jpg', placeKey: null, description: '메모 예시 1', fileName: '후쿠오카 여행_1일차_메모1' },
+      { url: 'https://example.com/memo-1.jpg', placeKey: null, description: '메모 예시 1', fileName: `${plan.trip.start_date}_후쿠오카 여행_1일차_메모1` },
     ]);
   });
 

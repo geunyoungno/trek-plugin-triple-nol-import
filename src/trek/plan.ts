@@ -222,16 +222,16 @@ export interface PlanOptions {
 const withDescriptionOption = (place: TrekPlaceDraft, options: PlanOptions): TrekPlaceDraft =>
   options.namesInDescription === false ? { ...place, input: { ...place.input, description: place.introDescription } } : place;
 
-/** 정리된 야놀자 여행 하나를 TREK 가져오기 계획으로 바꾼다. */
-/** 사진마다 "여행_n일차_장소_메모k" 파일 이름을 붙인다 (photo-name.ts). */
+/** 사진마다 "시작일_여행_n일차_장소_메모k" 파일 이름을 붙인다 (photo-name.ts). */
 const namedPhotos = (
-  tripTitle: string,
+  trip: TrekTripInput,
   photos: readonly PhotoCandidate[],
   places: readonly TrekPlaceDraft[],
 ): TrekPhotoDraft[] => {
   const placeNames = new Map(places.map((place) => [place.key, place.input.name]));
   const names = photoFileNames(
-    tripTitle,
+    trip.title,
+    trip.start_date,
     photos.map((photo) => ({
       day: photo.day,
       placeName: photo.placeKey === null ? null : (placeNames.get(photo.placeKey) ?? null),
@@ -246,6 +246,7 @@ const namedPhotos = (
   }));
 };
 
+/** 정리된 야놀자 여행 하나를 TREK 가져오기 계획으로 바꾼다. */
 export function buildImportPlan(source: NolTrip, options: PlanOptions = {}): TrekImportPlan {
   const perDay = source.days.map((day: NolDay) => ({ day, result: day.plans.reduce(addPlan(day.day), EMPTY_DAY) }));
   const days = perDay.map(({ day, result }) => ({ day: day.day, date: day.date, items: result.items }));
@@ -266,7 +267,7 @@ export function buildImportPlan(source: NolTrip, options: PlanOptions = {}): Tre
     days,
     flights: perDay.flatMap(({ result }) => result.flights),
     photos: namedPhotos(
-      trip.title,
+      trip,
       uniqueBy([...placePhotos, ...perDay.flatMap(({ result }) => result.photos)], (photo) => `${photo.placeKey ?? ''}|${photo.url}`),
       places,
     ),

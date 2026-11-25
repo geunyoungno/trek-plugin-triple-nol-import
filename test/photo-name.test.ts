@@ -56,11 +56,15 @@ describe('photoFileNames', () => {
       expected: ['다낭 여행_1일차_한시장', '다낭 여행_1일차_한시장 (2)'],
     },
   ])('$name', ({ photos, expected }) => {
-    expect(photoFileNames('다낭 여행', photos)).toEqual(expected);
+    expect(photoFileNames('다낭 여행', null, photos)).toEqual(expected);
+  });
+
+  test('시작일을 알면 맨 앞에 붙여 같은 이름의 여행끼리 구분한다', () => {
+    expect(photoFileNames('목포 여행', '2025-03-14', [photo({ placeName: '장터 식당' })])).toEqual(['2025-03-14_목포 여행_1일차_장터 식당']);
   });
 
   test('여행 이름은 30자, 장소 이름은 40자까지', () => {
-    const [name] = photoFileNames('여'.repeat(TOO_LONG_TRIP), [photo({ placeName: '장'.repeat(TOO_LONG_PLACE) })]);
+    const [name] = photoFileNames('여'.repeat(TOO_LONG_TRIP), null, [photo({ placeName: '장'.repeat(TOO_LONG_PLACE) })]);
     expect(name).toBe(`${'여'.repeat(TRIP_MAX)}_1일차_${'장'.repeat(PLACE_MAX)}`);
   });
 });

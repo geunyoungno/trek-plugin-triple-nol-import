@@ -1,4 +1,5 @@
-// 가져온 사진의 파일 이름: "여행_n일차_장소_메모k". 순번만 붙이면 내려받은 뒤 무슨 사진인지 알 수 없다.
+// 가져온 사진의 파일 이름: "시작일_여행_n일차_장소_메모k". 순번만 붙이면 내려받은 뒤 무슨 사진인지 알 수 없다.
+// 같은 곳을 여러 번 가면 여행 이름이 같을 수 있어 시작일을 앞에 붙인다 (날짜순으로 정렬되기도 한다).
 // 같은 장소·날의 메모 사진은 1부터 번호를 매기고, 그래도 겹치면 " (2)" 를 붙인다. 확장자는 받은 사진에서 정한다.
 
 export interface PhotoNameInput {
@@ -12,6 +13,8 @@ export interface PhotoNameInput {
 
 const TRIP_NAME_MAX = 30;
 const PLACE_NAME_MAX = 40;
+/** YYYY-MM-DD */
+const DATE_MAX = 10;
 const FIRST = 1;
 const FIRST_DUPLICATE = 2;
 
@@ -39,8 +42,13 @@ interface NameState {
 }
 
 /** 사진 목록 순서대로 파일 이름(확장자 없이)을 만든다. 메모 번호는 같은 날·같은 장소 안에서 센다. */
-export function photoFileNames(tripTitle: string, photos: readonly PhotoNameInput[]): readonly string[] {
-  const trip = safeFileName(tripTitle, TRIP_NAME_MAX);
+export function photoFileNames(
+  tripTitle: string,
+  startDate: string | null,
+  photos: readonly PhotoNameInput[],
+): readonly string[] {
+  const title = safeFileName(tripTitle, TRIP_NAME_MAX);
+  const trip = startDate ? `${safeFileName(startDate, DATE_MAX)}_${title}` : title;
   const initial: NameState = { names: [], memoCounts: new Map(), used: new Map() };
   return photos.reduce<NameState>((state, photo) => {
     const place = photo.placeName === null ? null : safeFileName(photo.placeName, PLACE_NAME_MAX);

@@ -124,10 +124,10 @@ describe('runStep', () => {
   const expectedCalls = (): string[] =>
     fukuokaOps().map((op) => (op.kind === 'finish' ? `meta:${META_IMPORT_STATUS}=done` : op.kind));
 
-  test('사진 파일 이름은 받은 사진의 확장자를 살려 "여행_일차_메모n" 으로 붙인다', async () => {
+  test('사진 파일 이름은 받은 사진의 확장자를 살려 "시작일_여행_일차_메모n" 으로 붙인다', async () => {
     const fake = fakeWriter();
     await step(fake, clock(TICK_SMALL));
-    expect(fake.fileNames).toEqual(['후쿠오카 여행_1일차_메모1.jpg']);
+    expect(fake.fileNames).toEqual(['2034-03-08_후쿠오카 여행_1일차_메모1.jpg']);
   });
 
   test('예산이 넉넉하면 한 번에 끝나고 done, 작업 목록이 비워진다', async () => {
