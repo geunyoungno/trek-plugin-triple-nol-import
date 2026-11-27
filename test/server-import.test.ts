@@ -299,4 +299,34 @@ describe('가져오기 경로', () => {
     const list = await state.route('/imports', 'GET');
     expect([started.raw, step.raw, list.raw].join('\n')).not.toContain(SECRET_VALUE);
   });
+
+  test('start 도중 호출 제한에 걸리고 첫 정리(dropJob)까지 막혀도, 다시 지워 creating 줄을 남기지 않는다', async () => {
+    const attempts = { create: 0, drop: 0 };
+    await build({
+      tweakCtx: (ctx) => ({
+        ...ctx,
+        trips: {
+          ...ctx.trips,
+          create: async (input) => {
+            attempts.create += 1;
+            if (attempts.create === 1) throw new Error('HOST_ERROR: rate limit exceeded — slow down ctx.* calls');
+            return ctx.trips.create(input);
+          },
+        },
+        db: {
+          ...ctx.db,
+          tx: async (ops) => {
+            if (ops[0]?.sql.startsWith('DELETE FROM import_places WHERE job_id')) {
+              attempts.drop += 1;
+              if (attempts.drop === 1) throw new Error('HOST_ERROR: rate limit exceeded — slow down ctx.* calls');
+            }
+            return ctx.db.tx(ops);
+          },
+        },
+      }),
+    });
+    expect(await start()).toMatchObject({ ok: false, code: 'busy' });
+    expect((await state.route('/imports', 'GET')).body.jobs).toEqual([]);
+    expect(await start()).toMatchObject({ ok: true, job: { status: 'running' } });
+  });
 });

@@ -158,10 +158,12 @@ describe('파일로 가져오기', () => {
     expect(onlyTrip().files).toHaveLength(urls.length);
   });
 
-  test('TREK 이 호출 수를 막아도 finish 는 호출 사이를 두어 끝까지 간다 (사진이 많으면 한꺼번에 부르다 막혔다)', async () => {
+  test('TREK 이 호출 수를 막아도 finish 와 사진 포함 가져오기(start → step)는 호출 사이를 두어 끝까지 간다', async () => {
     await build({ rateLimit: { burst: RATE_BURST, refillMs: RATE_REFILL_MS, minGapMs: RATE_REFILL_MS } });
     await upload(zipText(urls));
     expect(await state.route('/upload/finish', { uploadId: UPLOAD_ID })).toMatchObject({ ok: true, withPhotos: true });
+    expect(await importAll()).toMatchObject({ ok: true, job: { status: 'done' } });
+    expect(onlyTrip().files).toHaveLength(urls.length);
   });
 
   test('zip 에 없는 사진은 건너뛴 목록으로', async () => {

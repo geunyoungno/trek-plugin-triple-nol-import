@@ -184,15 +184,36 @@ const SLOW_START_REASON = {
   nol: '야놀자에서 일정을 받는 데 시간이 오래 걸려',
   file: '여행을 준비하는 데 시간이 오래 걸려',
 } as const;
+/** 시작에 실패한 job 줄을 지울 때 호출 제한에 걸리면 잠깐 쉬고 다시 지운다 (creating 줄이 남지 않게). */
+const DROP_ATTEMPTS = 3;
+const DROP_RETRY_MS = 1_000;
 const StepBodySchema = z.object({ jobId: z.string().min(1) });
 
+const sleep = async (ms: number): Promise<void> => {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+};
+
+const dropCleanly = async (ctx: PluginContext, jobId: string, attempt = 1): Promise<void> => {
+  try {
+    await dropJob(ctx, jobId);
+  } catch (error) {
+    if (!isRateLimitError(error) || attempt >= DROP_ATTEMPTS) return;
+    await sleep(DROP_RETRY_MS);
+    await dropCleanly(ctx, jobId, attempt + 1);
+  }
+};
+
 export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlugin> {
-  const use = (ctx: PluginContext): PluginContext => (deps.wrapCtx ? deps.wrapCtx(ctx) : ctx);
+  const rawUse = (ctx: PluginContext): PluginContext => (deps.wrapCtx ? deps.wrapCtx(ctx) : ctx);
   const now = deps.now ?? Date.now;
-  // 올리기 경로는 조각마다, 그리고 finish 에서 db 를 몰아서 부른다. 요청을 넘어 같은 문으로 간격을 둔다.
-  const uploadGate = callGate(deps.minGapMs ?? DEFAULT_MIN_GAP_MS);
-  const writerFor = (ctx: PluginContext): TrekWriter =>
-    trekWriterFrom(ctx, deps.minGapMs === undefined ? {} : { minGapMs: deps.minGapMs });
+  const gapMs = deps.minGapMs ?? DEFAULT_MIN_GAP_MS;
+  // db 호출과 TREK 쓰기 호출이 요청을 넘어 각각 100ms(초당 10회) 간격을 지켜, 둘을 합쳐도 초당 20회를 넘지 않게 한다.
+  const dbGate = callGate(gapMs);
+  const writerGate = callGate(gapMs);
+  const use = (ctx: PluginContext): PluginContext => pacedDb(rawUse(ctx), dbGate);
+  const writerFor = (ctx: PluginContext): TrekWriter => trekWriterFrom(ctx, { gate: writerGate });
   const getPhoto: typeof fetchPhoto = (url, index) => fetchPhoto(url, index, deps.fetch ?? fetch);
 
   const nolClient = async (ctx: PluginContext, cookie: string, delayMs?: number): Promise<ReturnType<typeof createNolClient>> => {
@@ -248,7 +269,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         job: { ...job, tripId, status: 'running', done: 0, total: ops.length, error: null },
       });
     } catch (error) {
-      await dropJob(ctx, job.id).catch(() => undefined);
+      await dropCleanly(ctx, job.id);
       const orphan = created.tripId === null ? '' : ` TREK 에 반쯤 만들어진 여행(id ${created.tripId})은 직접 지워 주세요.`;
       ctx.log.warn(`가져오기 시작 실패: ${messageOf(error)}`);
       return failFrom(error, orphan);
@@ -396,7 +417,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         path: '/upload/chunk',
         auth: true,
         async handler(req, rawCtx): Promise<PluginResponse> {
-          const ctx = pacedDb(use(rawCtx), uploadGate);
+          const ctx = use(rawCtx);
           return withUser(req, async (userId) => {
             const body = ChunkBodySchema.safeParse(req.body);
             if (!body.success) return softFail(ErrorCode.BadUpload, { message: '파일 조각의 모양이 다릅니다.' });
@@ -415,7 +436,7 @@ export function createPlugin(deps: PluginDeps = {}): ReturnType<typeof definePlu
         path: '/upload/finish',
         auth: true,
         async handler(req, rawCtx): Promise<PluginResponse> {
-          const ctx = pacedDb(use(rawCtx), uploadGate);
+          const ctx = use(rawCtx);
           return withUser(req, async (userId) => {
             const body = FinishBodySchema.safeParse(req.body);
             if (!body.success) return softFail(ErrorCode.BadUpload, { message: '올린 파일을 찾지 못했습니다.' });

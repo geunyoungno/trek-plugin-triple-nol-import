@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { TrekFlightInput } from '../trek/flight';
 import type { PlaceDetail, TrekPlaceInput } from '../trek/place';
 import type { TrekTripInput } from '../trek/plan';
+import { callGate, type CallGate } from './pace';
 import type { PhotoFile } from './photo';
 
 // TREK 에 쓰는 창구. 가져오기 로직은 이 인터페이스만 보고, 실제 ctx 호출은 여기 모은다.
@@ -64,25 +65,19 @@ const TagSchema = z.looseObject({ id: z.number(), name: z.string() });
 const withoutEmpty = (input: Readonly<Record<string, unknown>>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(input).filter((entry) => entry[1] !== null && entry[1] !== undefined));
 
-const sleep = async (ms: number): Promise<void> => {
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-};
-
 /** TREK 이 ctx 호출을 호출 제한으로 거부한 오류인지 (db 호출도 같은 제한을 받는다). */
 export const isRateLimitError = (error: unknown): boolean =>
   error instanceof Error && error.message.toLowerCase().includes(RATE_LIMIT_TEXT);
 
-export function trekWriterFrom(ctx: PluginContext, opts: { readonly minGapMs?: number } = {}): TrekWriter {
-  const minGapMs = opts.minGapMs ?? DEFAULT_MIN_GAP_MS;
-  // 마지막 호출 시각. 이 창구 하나가 한 요청 안의 ctx 호출을 모두 거치므로 여기서 간격을 잰다.
-  const gate = { lastAt: 0 };
+export function trekWriterFrom(
+  ctx: PluginContext,
+  opts: { readonly minGapMs?: number; readonly gate?: CallGate } = {},
+): TrekWriter {
+  // 같은 문을 넘겨받으면 요청을 넘어 앞 호출과의 간격을 이어 간다.
+  const gate = opts.gate ?? callGate(opts.minGapMs ?? DEFAULT_MIN_GAP_MS);
 
   const call = async <T>(run: () => Promise<T>): Promise<T> => {
-    const wait = gate.lastAt + minGapMs - Date.now();
-    if (wait > 0) await sleep(wait);
-    gate.lastAt = Date.now();
+    await gate.wait();
     try {
       return await run();
     } catch (error) {
