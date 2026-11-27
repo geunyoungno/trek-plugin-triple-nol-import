@@ -2,6 +2,7 @@
   "name": "trek-plugin-triple-nol-import",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "트리플·NOL(야놀자)에 있는 내 여행 계획을 TREK 으로 가져오는 플러그인",
   "type": "commonjs",
   "engines": {

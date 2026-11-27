@@ -150,4 +150,4 @@ test/fixtures/fake/   가짜 값으로 바꾼 샘플 응답 (실제 응답은 re
 
 ## License
 
-아직 정하지 않았습니다.
+[MIT](LICENSE)
