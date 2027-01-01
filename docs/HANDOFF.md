@@ -270,15 +270,12 @@ NAS 가 Cloudflare 에 막혀도 이 방법은 쓸 수 있다.
 ### 나중에
 
 1. **NAS 쿠키 방식 Cloudflare 차단 여부 확인 (선택).** zip 방식으로 18개 여행 전체 이전은 끝났다. 쿠키 방식까지 NAS 에서 되는지 볼 때만 확인.
-2. **대표 사진 — MCP 연동** (아래).
-3. **마무리:** `docs/screenshot.png`(16:9), README 의 Screenshots·Permissions 갱신, 태그와 릴리스 zip.
+2. **릴리스 태그 및 배포 zip (선택).** `docs/screenshot.png` 와 README 갱신은 끝났다. 배포할 때 버전 태그와 GitHub Release 에 `plugin.zip` 을 붙인다.
 
-#### 2번 자세히: 대표 사진 — MCP 연동 시 켜지는 기능 (사용자 결정 2026-11-23)
+#### 참고: 대표 사진 MCP 연동 확인 결과 (2027-01-01)
 
-플러그인 `ctx` 로는 장소 대표 사진을 정할 수 없다. TREK 의 MCP 도구 `set_place_image_from_file`(첨부 사진을 복사해
-대표 사진으로)만 된다. 플러그인 설정에서 MCP 연동을 켜면 가져온 장소의 첨부 사진을 대표 사진으로 지정하게 한다.
-확인할 것: 플러그인이 자기 TREK 의 MCP 를 부를 수 있는지 (egress 로 자기 호스트, 루프백 차단 여부, 토큰 보관).
-안 되면 Claude 같은 MCP 클라이언트로 한 번에 지정하는 방법을 README 에 안내한다. 별도 계획으로.
+TREK 서버 런타임(`nest/plugins/runtime/egress-policy.js`)의 `isBlockedIp()` 가 루프백(`127.0.0.1`), 사설 IP(`10.*`, `172.16-31.*`, `192.168.*`), Tailscale IP 대역(`100.64.0.0/10`)을 하드코딩으로 차단한다.
+따라서 플러그인 내부에서 자기 TREK 의 MCP 를 직접 호출하는 것은 불가능하며, README 에 외부 MCP 클라이언트(`set_place_image_from_file`) 안내를 추가하는 것으로 정리했다.
 
 
 ## 6. 사용자가 정한 것
