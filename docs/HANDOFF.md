@@ -37,7 +37,7 @@
 | 야놀자 조회 | 목록 18개, 전체 63일치, 일정 종류 다섯 가지 모두 실제 서버에서 확인 (3장) |
 | TREK 가져오기 | 맥의 로컬 TREK 5.1.4 에서 쿠키 방식·zip 방식·8초 초과 재시도·29.5MB 대용량 zip 모두 확인 (4.3~4.5) |
 | 사진 | 여행 파일로 붙는다. 파일 이름은 `시작일_여행_n일차_장소_메모k.확장자` (4.6, 로컬 TREK 확인 완료) |
-| NAS 설치 | 아직. Cloudflare 차단 여부 모름 (5장 1번) |
+| NAS 설치 | NAS TREK v5.3.1(`https://trek.xalda-rigel.ts.net`, TSDProxy 경유)에 `plugin.zip` 설치·활성화 완료 (2027-01-01). 쿠키 방식 Cloudflare 차단 여부와 실제 가져오기는 아직 미확인 (5장 1번) |
 
 ### 2.1 로컬 시험 환경
 
@@ -267,10 +267,11 @@ NAS 가 Cloudflare 에 막혀도 이 방법은 쓸 수 있다.
 
 ## 5. 할 일
 
-### NAS 가 준비되면
+### 바로 할 수 있는 것
 
-1. **NAS 의 TREK 에 `plugin.zip` 설치.** Admin → Plugins 에서 올리고, 쿠키 방식이 Cloudflare 에 막히는지 본다.
-   막혀도 zip 방식(4.5)은 쓸 수 있다.
+1. **NAS TREK 에서 실제 가져오기 확인.** `plugin.zip` 설치·활성화(v5.3.1)는 끝났다.
+   쿠키 방식이 NAS IP 에서 Cloudflare 에 막히는지 보고(Settings → Plugins 에 NOL 쿠키 입력 후 목록 조회),
+   막히면 `with-photos/nol-trips.zip` 으로 18개 여행을 가져온다.
 
 ### 나중에
 
