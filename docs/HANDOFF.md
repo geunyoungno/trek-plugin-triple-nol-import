@@ -269,8 +269,8 @@ NAS 가 Cloudflare 에 막혀도 이 방법은 쓸 수 있다.
 
 ### 나중에
 
-1. **NAS 쿠키 방식 Cloudflare 차단 여부 확인 (선택).** zip 방식으로 18개 여행 전체 이전은 끝났다. 쿠키 방식까지 NAS 에서 되는지 볼 때만 확인.
-2. **릴리스 태그 및 배포 zip (선택).** `docs/screenshot.png` 와 README 갱신은 끝났다. 배포할 때 버전 태그와 GitHub Release 에 `plugin.zip` 을 붙인다.
+1. **릴리스 태그 및 배포 zip (선택).** `docs/screenshot.png` 와 README 갱신은 끝났다. 배포할 때 버전 태그와 GitHub Release 에 `plugin.zip` 을 붙인다.
+   *(NAS 쿠키 방식 Cloudflare 차단 확인은 zip 방식으로 18개 이전이 끝나 건너뛰기로 결정, 2027-01-01.)*
 
 #### 참고: 대표 사진 MCP 연동 확인 결과 (2027-01-01)
 
